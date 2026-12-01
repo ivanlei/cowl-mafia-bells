@@ -11,6 +11,11 @@ record hb_demon {
 string HB_BASE_FILE = "hellsbells_base.txt";
 string HB_DEMON_FILE = "hellsbells_demons.txt";
 
+// Written into the page once, as attributes the script reads back.
+string HB_NO_BONUS = "nothing after a fight";
+string HB_NO_DEMON = "no cenobite";
+string HB_IN_ZONE = " in the zone";
+
 // Bells 1-4 as a number -> the bonus after a fight.
 string [int] hbBaseFacts() {
 	string [int] facts;
@@ -73,10 +78,8 @@ string hbName(string [int] names, int value) {
 // `bits` drawn as `count` circles, filled where a bell is raised.
 string hbBells(int bits, int count) {
 	buffer out;
-	int top = 1;
-	for i from 2 to count {
-		top = top * 2;
-	}
+	if (count < 1) return "";
+	int top = 1 << (count - 1);
 	for i from 1 to count {
 		out.append((bits & top) > 0 ? "&#9679;" : "&#9675;");
 		top = top / 2;
@@ -86,7 +89,7 @@ string hbBells(int bits, int count) {
 
 string hbStyle() {
 	return '<style>'
-		+ '#hbfacts { margin: 12px auto 0; max-width: 720px; text-align: left; line-height: 1.6; }'
+		+ '#hbfacts { margin: 12px auto 0; max-width: 720px; text-align: left; }'
 		+ '#hbfacts table { border-collapse: collapse; width: 100%; margin-bottom: 12px; table-layout: fixed; }'
 		+ '#hbfacts th { text-align: left; padding: 3px 6px; border-bottom: 1px solid currentColor; }'
 		+ '#hbfacts td { padding: 2px 6px; vertical-align: middle; }'
@@ -94,12 +97,12 @@ string hbStyle() {
 		+ '#hbfacts tr[data-base]:not(.hbon):hover, #hbfacts tr[data-demon]:not(.hbon):hover { background: rgba(128,128,128,0.15); }'
 		+ '#hbfacts tr.hbon { background: rgba(128,128,128,0.3); font-weight: bold; }'
 		+ '#hbfacts th span { font-weight: normal; opacity: 0.75; }'
-		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; margin: 0 0 12px 0; padding-top: 10px; }'
+		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; padding-top: 10px; }'
 		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
 		+ '#hbfacts .hbpic { text-align: center; }'
-		+ '#hbfacts .hbnow { margin: 0 0 10px 0; }'
-		// KoL's button, not ours: a flat sign in the chord name comes from a
-		// taller fallback font and grows the button, moving everything below it.
+		// A stated line height, or a flat sign in the name grows the line.
+		+ '#hbfacts .hbnow { margin: 0 0 10px 0; line-height: 1.6; }'
+		// KoL's button, not ours: holds its height when the name has a flat sign.
 		+ '#hbsave { line-height: 1.6; }'
 		+ '</style>';
 }
@@ -112,10 +115,10 @@ string hbNowLine(int value, string name, string [int] base, hb_demon [int] demon
 	buffer out;
 	out.append('<p class="hbnow hbrule">Set: <b id="hbnowname">');
 	out.append(name == "" ? "arrangement " + value : name);
-	out.append('</b> &mdash; <span id="hbnowbonus">');
-	out.append(b == 0 ? "nothing after a fight" : base[b]);
-	out.append('</span>; <span id="hbnowwho">');
-	out.append(m == 0 ? "no cenobite" : demons[m].monster + " in the zone");
+	out.append('</b> &mdash; <span id="hbnowbonus" data-none="' + HB_NO_BONUS + '">');
+	out.append(b == 0 ? HB_NO_BONUS : base[b]);
+	out.append('</span>; <span id="hbnowwho" data-none="' + HB_NO_DEMON + '" data-zone="' + HB_IN_ZONE + '">');
+	out.append(m == 0 ? HB_NO_DEMON : demons[m].monster + HB_IN_ZONE);
 	out.append("</span>.</p>");
 	return out.to_string();
 }
@@ -177,6 +180,10 @@ string hbScript() {
 	out.append("}");
 	out.append("return null;");
 	out.append("}");
+	out.append("function said(id, key) {");
+	out.append("var e = document.getElementById(id);");
+	out.append("return e ? e.getAttribute(key) : \"\";");
+	out.append("}");
 	out.append("function put(id, html) {");
 	out.append("var e = document.getElementById(id);");
 	out.append("if (e) e.innerHTML = html;");
@@ -189,9 +196,9 @@ string hbScript() {
 	out.append("var named = window.HB && HB.names && HB.names[v];");
 	out.append("put(\"hbnowname\", named || save.innerHTML.replace(/^Lock in /, \"\"));");
 	out.append("var bonus = cell(base, \"data-base\", b, 2);");
-	out.append("put(\"hbnowbonus\", b === 0 ? \"nothing after a fight\" : (bonus ? bonus.innerHTML : \"\"));");
+	out.append("put(\"hbnowbonus\", b === 0 ? said(\"hbnowbonus\", \"data-none\") : (bonus ? bonus.innerHTML : \"\"));");
 	out.append("var who = cell(demon, \"data-demon\", m, 3);");
-	out.append("put(\"hbnowwho\", m === 0 ? \"no cenobite\" : (who ? who.innerHTML + \" in the zone\" : \"\"));");
+	out.append("put(\"hbnowwho\", m === 0 ? said(\"hbnowwho\", \"data-none\") : (who ? who.innerHTML + said(\"hbnowwho\", \"data-zone\") : \"\"));");
 	out.append("}");
 	out.append("var bells = document.querySelectorAll(\"#hb .hbbell\");");
 	out.append("function ring(first, count, want) {");
@@ -227,6 +234,9 @@ string hbFacts(string page) {
 	string [int] names = page.hbChordNames();
 	string [int] base = hbBaseFacts();
 	hb_demon [int] demons = hbDemonFacts();
+	// Reading a record out of a map writes a blank one back into it, so with no
+	// facts to show the tables would gain a row rather than stay empty.
+	if (count(base) == 0 || count(demons) == 0) return "";
 	string name = names.hbName(value);
 
 	buffer out;
@@ -241,14 +251,12 @@ string hbFacts(string page) {
 	return out.to_string();
 }
 
-// What is set, for anything else that wants to know; KoLmafia tracks nothing
-// about the choir, and the arrangement survives rollover.
+// The arrangement and its name, as preferences.
 void hbRecord(string page) {
 	int value = page.hbValue();
 	if (value < 0) return;
 	set_property("hellsBellsRelayChord", value.to_string());
-	string name = page.hbChordNames().hbName(value);
-	if (name != "") set_property("hellsBellsRelayChordName", name);
+	set_property("hellsBellsRelayChordName", page.hbChordNames().hbName(value));
 }
 
 // The block goes below KoL's own buttons: after the centred section that ends

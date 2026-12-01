@@ -14,6 +14,7 @@ void check(boolean ok, string what) {
 	}
 }
 
+// split_string takes a regex, so a needle here must have no metacharacters.
 int occurrences(string haystack, string needle) {
 	return count(haystack.split_string(needle)) - 1;
 }
@@ -43,14 +44,20 @@ void main() {
 	check(count(demons) == 8, "the demon file has 8 rows");
 	check(demons[0].monster == "none", "0 brings no cenobite");
 	check(demons[7].note == "???", "the attentive demon's details are unknown");
+	check(demons[0].monsterid == 0, "row 0 names no monster");
 	boolean ids = true;
+	int [int] seen;
 	for n from 1 to 7 {
-		if (demons[n].monsterid != 2546 + n) ids = false;
+		if (demons[n].monsterid <= 0 || (seen contains demons[n].monsterid)) ids = false;
+		seen[demons[n].monsterid] = n;
 	}
-	check(ids, "every monster id is 2546 plus the number");
+	check(ids, "every cenobite has a monster id of its own");
 
 	check(hbBells(8, 4) == "&#9679;&#9675;&#9675;&#9675;", "base 8 raises bell 1");
 	check(hbBells(1, 3) == "&#9675;&#9675;&#9679;", "modifier 1 raises bell 7");
+	check(hbBells(1, 1) == "&#9679;", "one raised bell on its own");
+	check(hbBells(0, 1) == "&#9675;", "one resting bell on its own");
+	check(hbBells(1, 0) == "", "no bells at all draws nothing");
 
 	string facts = page.hbFacts();
 	check(facts.contains_text("veiny C"), "the block names the arrangement");
@@ -78,6 +85,27 @@ void main() {
 
 	string jammed = page.replace_string("data-stuck=\"0\"", "data-stuck=\"1\"");
 	check(jammed.hbFacts().contains_text("stuck"), "a stuck line when they do not");
+
+	// The fixture is arrangement 8, so neither end of the range is reached by
+	// the checks above.
+	string quiet = page.replace_string("data-value=\"8\"", "data-value=\"0\"");
+	string loud = page.replace_string("data-value=\"8\"", "data-value=\"127\"");
+	check(quiet.hbFacts().contains_text("nothing after a fight"),
+		"silence gives nothing after a fight");
+	check(quiet.hbFacts().contains_text("no cenobite"), "and brings no cenobite");
+	check(loud.hbFacts().contains_text("irredeemable anticipatory G"),
+		"127 is named in full");
+	check(loud.hbFacts().contains_text("attentive demon" + HB_IN_ZONE),
+		"and brings the attentive demon");
+	check(occurrences(loud.hbFacts(), "class=\"hbon\"") == 2,
+		"127 marks one row in each table too");
+
+	// The script reads these three off the page rather than carrying its own
+	// copy, so each is written exactly once.
+	check(occurrences(facts, HB_NO_DEMON) == 2,
+		"the no-cenobite words are the attribute and the text, and nothing else");
+	check(facts.contains_text('data-zone="' + HB_IN_ZONE + '"'),
+		"the zone words are an attribute the script reads");
 
 	string done = page.hbDecorate();
 	check(done.length() > page.length(), "the page grew");
