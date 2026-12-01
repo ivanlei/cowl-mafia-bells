@@ -1,0 +1,24 @@
+name: Check
+
+# One job on Linux, on main and on pull requests to it. Nothing is installed
+# and nothing is built; the repository ships what it is.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No setup-node: the runner image ships Node, and `node --check` does not
+      # care which version.
+      - name: Check
+        run: python3 .github/check.py
