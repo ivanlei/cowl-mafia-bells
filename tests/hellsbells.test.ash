@@ -63,6 +63,9 @@ void main() {
 	check(facts.contains_text("hbnowname"), "the line above the tables can be rewritten");
 	check(facts.contains_text("MutationObserver"), "a bell click re-marks the tables");
 	check(facts.contains_text("cursor: pointer"), "the rows look clickable");
+	check(facts.contains_text("table-layout: fixed"), "the columns cannot move");
+	check(facts.contains_text("#hbsave { line-height"), "a flat sign cannot grow the button");
+	check(occurrences(facts, "<colgroup>") == 2, "both tables fix their widths");
 	check(occurrences(facts, "click a row to ring it") == 2, "both tables say so");
 	check(facts.contains_text("bells[at].click()"), "a row click rings KoL's own bells");
 	boolean pictures = true;

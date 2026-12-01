@@ -86,8 +86,8 @@ string hbBells(int bits, int count) {
 
 string hbStyle() {
 	return '<style>'
-		+ '#hbfacts { margin: 12px auto 0; max-width: 720px; text-align: left; }'
-		+ '#hbfacts table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }'
+		+ '#hbfacts { margin: 12px auto 0; max-width: 720px; text-align: left; line-height: 1.6; }'
+		+ '#hbfacts table { border-collapse: collapse; width: 100%; margin-bottom: 12px; table-layout: fixed; }'
 		+ '#hbfacts th { text-align: left; padding: 3px 6px; border-bottom: 1px solid currentColor; }'
 		+ '#hbfacts td { padding: 2px 6px; vertical-align: middle; }'
 		+ '#hbfacts tr[data-base], #hbfacts tr[data-demon] { cursor: pointer; }'
@@ -96,9 +96,11 @@ string hbStyle() {
 		+ '#hbfacts th span { font-weight: normal; opacity: 0.75; }'
 		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; margin: 0 0 12px 0; padding-top: 10px; }'
 		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
-		+ '#hbfacts .hbpic { width: 44px; text-align: center; }'
-		+ '#hbfacts .hbwho { white-space: nowrap; }'
+		+ '#hbfacts .hbpic { text-align: center; }'
 		+ '#hbfacts .hbnow { margin: 0 0 10px 0; }'
+		// KoL's button, not ours: a flat sign in the chord name comes from a
+		// taller fallback font and grows the button, moving everything below it.
+		+ '#hbsave { line-height: 1.6; }'
 		+ '</style>';
 }
 
@@ -120,7 +122,9 @@ string hbNowLine(int value, string name, string [int] base, hb_demon [int] demon
 
 string hbBaseTable(int value, string [int] names, string [int] base) {
 	buffer out;
-	out.append('<table class="hbbase"><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight <span>&mdash; click a row to ring it</span></th></tr>');
+	out.append('<table class="hbbase">');
+	out.append('<colgroup><col style="width: 72px" /><col style="width: 38%" /><col /></colgroup>');
+	out.append('<tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight <span>&mdash; click a row to ring it</span></th></tr>');
 	foreach n, bonus in base {
 		out.append('<tr data-base="' + n + '"' + (n == value / 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 4) + "</td><td>");
@@ -133,7 +137,9 @@ string hbBaseTable(int value, string [int] names, string [int] base) {
 
 string hbDemonTable(int value, hb_demon [int] demons) {
 	buffer out;
-	out.append('<table class="hbdemon"><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite <span>&mdash; click a row to ring it</span></th></tr>');
+	out.append('<table class="hbdemon">');
+	out.append('<colgroup><col style="width: 60px" /><col style="width: 50px" /><col style="width: 96px" /><col style="width: 160px" /><col /></colgroup>');
+	out.append('<tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite <span>&mdash; click a row to ring it</span></th></tr>');
 	foreach n, d in demons {
 		out.append('<tr data-demon="' + n + '"' + (n == value % 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 3) + '</td><td class="hbpic">');
