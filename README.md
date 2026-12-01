@@ -52,6 +52,13 @@ the remainder and whose picture is `cenobite<remainder>.gif`.
 
 ## The facts
 
+**These are not the wiki's.** The choir was released on 2026-12-01 and the wiki
+has a stub for it and nothing else; KoLmafia has no support for the choice
+either. What the two data files say comes from play, worked out in
+[this spreadsheet](https://docs.google.com/spreadsheets/d/1246LyTtltmoHxFrWTdNBViADrou-nqW4xrSPz62Rehc/edit).
+Read a row as somebody's observation rather than a settled fact, and correct it
+when you know better.
+
 `data/hellsbells_base.txt` and `data/hellsbells_demons.txt` hold what each half
 does, a row a number. Edit them as the wiki learns more: the checker asks only
 that the rows are complete, that the columns are there, and that each cenobite
