@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """What CI checks, and what you can run yourself: python3 .github/check.py
 
-Lives in .github/ because KoLmafia installs scripts/, relay/, data/, images/,
-ccs/ and planting/ (ScriptManager.java), and a checker in any of those would be
-copied into whoever's mafia folder.
+In .github/ because KoLmafia installs scripts/, relay/, data/, images/, ccs/
+and planting/ (ScriptManager.permissibles) and would copy a checker in any of
+them into whoever's mafia folder.
 """
 
 import re
@@ -18,13 +18,14 @@ EXTERNAL_IMPORTS = {"relay/choice.ash"}
 # case-insensitive.
 EXTERNAL_SYMBOLS = {"choiceoverridedecodepagetext"}
 
-# Where KoLmafia resolves a bare `import <x.ash>` from.
+# Where a bare `import <x.ash>` is looked for among the folders we ship.
+# KoLmafiaCLI.findScriptFile also searches the mafia root, planting/, and both
+# scripts/ and relay/ recursively.
 IMPORT_DIRS = ("relay", "scripts")
 
 
 def tracked():
-    # Uncommitted files count: run by hand before `git add`, every new file
-    # would otherwise look like a missing one.
+    # Uncommitted files count, so a new file is not read as a missing one.
     out = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
         capture_output=True, text=True, check=True
@@ -34,6 +35,14 @@ def tracked():
 
 def read(path):
     return Path(path).read_text(errors="replace")
+
+
+def node(args, **kwargs):
+    # A contributor without node gets one line rather than a traceback.
+    try:
+        return subprocess.run(["node", *args], capture_output=True, text=True, **kwargs)
+    except FileNotFoundError:
+        return None
 
 
 # ---- imports and symbols ----
@@ -54,27 +63,36 @@ TYPES = {
     "path", "bounty", "modifier", "record", "aggregate",
 }
 
-# One type token, optional aggregate brackets, the name, the paren. One token
-# only, or `return count(` reads as a definition of count.
+# One type token, optional aggregate brackets, the name, the paren.
 DEF = re.compile(
     r"^\s*([A-Za-z_][A-Za-z0-9_]*)(?:\s*\[[^\]]*\])?\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(",
     re.M,
 )
-CALL = re.compile(r"(?<![A-Za-z0-9_$.])(?<!new )([a-zA-Z_][a-zA-Z0-9_]*)\s*\(")
+# A dot is allowed before the name: ASH's method syntax, `page.hbValue()`, is
+# how most of this repository calls itself. is_ours() filters the builtins it
+# lets through.
+CALL = re.compile(r"(?<![A-Za-z0-9_$])(?<!new )([a-zA-Z_][a-zA-Z0-9_]*)\s*\(")
 RECORD = re.compile(r"^\s*record\s+([a-zA-Z_][a-zA-Z0-9_]*)", re.M)
 # Both spellings KoLmafia accepts, bare or with a folder.
 IMPORT = re.compile(r'import\s+[<"]([^>"]+)[>"]')
 
 
-def import_targets(name, shipped):
+def import_targets(name):
     if "/" in name:
         return [name]
     return [f"{d}/{name}" for d in IMPORT_DIRS]
 
 
+def external_imports(files):
+    found = set()
+    for f in files:
+        if f.endswith((".ash", ".js")):
+            found |= {m.group(1) for m in IMPORT.finditer(read(f))} & EXTERNAL_IMPORTS
+    return found
+
+
 def check_imports(files, fail, shipped):
-    # An unresolved import aborts the script at load, in a page that otherwise
-    # looks fine.
+    # An unresolved import aborts the script at load.
     for f in files:
         if not f.endswith((".ash", ".js")):
             continue
@@ -82,15 +100,14 @@ def check_imports(files, fail, shipped):
             name = m.group(1)
             if name in EXTERNAL_IMPORTS:
                 continue
-            if not any(t in shipped for t in import_targets(name, shipped)):
+            if not any(t in shipped for t in import_targets(name)):
                 fail(f, f"import {name} resolves to nothing we ship")
 
 
 def ash_strip(text):
     # Comments and string literals, so a name written in either is not read as
-    # code. ASH has no block comment, and takes both quotes. Comments go first:
-    # an apostrophe in prose would otherwise pair with the next one anywhere in
-    # the file and blank everything between them.
+    # code. ASH has no block comment and takes both quotes. Comments go first,
+    # or an apostrophe in prose pairs with the next one in the file.
     text = re.sub(r"//[^\n]*", "", text)
     text = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', text)
     return re.sub(r"'(?:[^'\\\n]|\\.)*'", "''", text)
@@ -108,22 +125,21 @@ def ash_defines(text):
 
 
 def check_ash_symbols(files, fail, shipped):
-    # A relay script that will not compile is served as a one-byte 404 -- no
-    # error, just a page that stopped.
+    # A relay script that will not compile is served as a one-byte 404.
     ash = sorted(f for f in files if f.endswith(".ash"))
     raw = {f: read(f) for f in ash}
     text = {f: ash_strip(raw[f]) for f in ash}
     defines = {f: ash_defines(text[f]) for f in ash}
 
-    # Whose function is this? Not "is it defined somewhere" -- a deleted
-    # function is defined nowhere, and that is the case to catch. ASH's own
-    # library is lower_snake_case, so a capital letter means ours.
+    # Ours, by the name: ASH's own library is lower_snake_case. Being defined
+    # somewhere is not the test, since a deleted function is defined nowhere
+    # and that is the case to catch.
     ours = set()
     for names in defines.values():
         ours |= names
 
-    def is_ours(raw):
-        return raw != raw.lower() or raw.lower() in ours
+    def is_ours(raw_name):
+        return raw_name != raw_name.lower() or raw_name.lower() in ours
 
     by_name = {}
     for f in ash:
@@ -131,13 +147,12 @@ def check_ash_symbols(files, fail, shipped):
             by_name.setdefault(d, set()).add(f)
 
     def reachable(start):
+        # The raw source: `import "relay/x.ash"` is itself a string literal.
         seen, queue = {start}, [start]
         while queue:
             f = queue.pop()
-            # The raw source: `import "relay/x.ash"` is a string literal, and
-            # the stripped copy has nothing left to resolve.
             for m in IMPORT.finditer(raw.get(f, "")):
-                for cand in import_targets(m.group(1), shipped):
+                for cand in import_targets(m.group(1)):
                     if cand in shipped and cand not in seen:
                         seen.add(cand)
                         queue.append(cand)
@@ -163,7 +178,7 @@ def check_ash_symbols(files, fail, shipped):
 
 # ---- reserved words ----
 
-# Every word Parser.reservedWords refuses as a variable name.
+# Parser.reservedWords, in full.
 RESERVED = {
     "aggregate", "boolean", "bounty", "break", "buffer", "by", "case",
     "catch", "class", "coinmaster", "contains", "continue", "default",
@@ -176,22 +191,20 @@ RESERVED = {
     "while",
 }
 
-# A declaration or a parameter: a type, a name, and the thing that ends it. The
-# trailing [;=,)] keeps `foreach i, x in f(...)` out, where `in` follows a name
-# but an expression follows IN.
+# A declaration or a parameter: a type, a name, and the thing that ends it.
 DECL = re.compile(
     r"\b([A-Za-z_][A-Za-z0-9_]*)(\s*\[[^\]]*\])?\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?=[;=,)])"
 )
 
-# A record body and a $type[...] literal read as declarations and are not. A
-# record FIELD may be a reserved word where a variable may not.
+# A record body and a $type[...] literal read as declarations and are not.
+# Parser.parseRecord does not check a field name against reservedWords.
 RECORD_BODY = re.compile(r"\brecord\s+[A-Za-z_][A-Za-z0-9_]*\s*\{[^}]*\}", re.S)
 PLURAL = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\s*\[[^\]]*\]", re.S)
 
 
 def ash_mask(text):
-    # A placeholder rather than spaces: blanking to nothing leaves the
-    # surrounding tokens adjacent and DECL matches across the gap.
+    # A placeholder, not spaces: blanking to nothing leaves the surrounding
+    # tokens adjacent and DECL matches across the gap.
     def mask(m):
         return "0" + "\n" * m.group(0).count("\n")
 
@@ -199,8 +212,8 @@ def ash_mask(text):
 
 
 def check_ash_reserved(files, fail):
-    # A reserved word as a variable name does not compile, and nothing else
-    # here can see it: a name that cannot exist is never called.
+    # A reserved word as a variable name does not compile, and a name that
+    # cannot exist is never called, so no other check here sees it.
     for f in files:
         if not f.endswith(".ash"):
             continue
@@ -222,8 +235,7 @@ def check_ash_reserved(files, fail):
 # ---- the script the page carries ----
 
 # hbScript() builds the page's JavaScript a line at a time, so it is never a
-# .js file and nothing else would parse it. A syntax error there leaves the
-# tables sitting still with no sign of why.
+# .js file and nothing else parses it.
 APPEND = re.compile(r'^\s*out\.append\("(.*)"\);\s*$')
 
 
@@ -249,49 +261,57 @@ def check_injected_js(files, fail):
         js = injected_js(read(f))
         if not js:
             continue
-        done = subprocess.run(["node", "--check", "-"], input=js,
-                              capture_output=True, text=True)
-        if done.returncode != 0:
+        done = node(["--check", "-"], input=js)
+        if done is None:
+            fail(f, "needs node to parse the script hbScript() builds")
+        elif done.returncode != 0:
             fail(f, "hbScript() builds JavaScript that will not parse: "
                     + done.stderr.strip().split("\n")[0])
-
-
-# ---- the library this needs ----
-
-# KoLmafia installs what dependencies.txt names when the project is checked
-# out. A line it cannot parse installs nothing and says nothing, and the
-# override then never runs: Choice-Override owns relay/choice.php.
-DEPENDENCIES = "dependencies.txt"
-DEP_LINE = re.compile(r"^(?:github\s+[\w.-]+/[\w.-]+|https?://\S+\.git)(?:\s+\S+)?$")
-
-
-def check_dependencies(files, fail):
-    if not EXTERNAL_IMPORTS:
-        return
-    if DEPENDENCIES not in files:
-        fail(DEPENDENCIES, f"is missing, but {len(EXTERNAL_IMPORTS)} import(s) "
-                           "come from another project")
-        return
-    lines = [l.strip() for l in read(DEPENDENCIES).split("\n")]
-    named = [l for l in lines if l and not l.startswith("#")]
-    if not named:
-        fail(DEPENDENCIES, "names no project")
-    for n, line in enumerate(lines, 1):
-        if not line or line.startswith("#"):
-            continue
-        if not DEP_LINE.match(line):
-            fail(f"{DEPENDENCIES}:{n}",
-                 f"{line!r} is not a git url ending in .git, or "
-                 "`github owner/repo`, with at most a branch after it")
 
 
 def check_js_syntax(files, fail):
     for f in files:
         if not f.endswith(".js"):
             continue
-        done = subprocess.run(["node", "--check", f], capture_output=True, text=True)
-        if done.returncode != 0:
+        done = node(["--check", f])
+        if done is None:
+            fail(f, "needs node to parse this")
+        elif done.returncode != 0:
             fail(f, done.stderr.strip().split("\n")[0])
+
+
+# ---- the library this needs ----
+
+# KoLmafia installs what dependencies.txt names when the project is checked
+# out. ScriptManager.installDependencies splits each line on whitespace and
+# skips it in silence when the first field is empty, so a line that begins with
+# a space installs nothing and says nothing; relay/choice.ash then never
+# arrives and the override is served as a one-byte 404.
+DEPENDENCIES = "dependencies.txt"
+DEP_LINE = re.compile(r"^(?:github\s+\S+/\S+(?:\s+\S+)*|\S+://\S+(?:\s+\S+)?)$")
+
+
+def check_dependencies(files, fail):
+    wanted = external_imports(files)
+    if not wanted:
+        return
+    if DEPENDENCIES not in files:
+        fail(DEPENDENCIES,
+             f"is missing, but {', '.join(sorted(wanted))} comes from another project")
+        return
+    named = 0
+    for n, line in enumerate(read(DEPENDENCIES).split("\n"), 1):
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        named += 1
+        if line != line.lstrip():
+            fail(f"{DEPENDENCIES}:{n}",
+                 "begins with whitespace, which KoLmafia skips without a word")
+        elif not DEP_LINE.match(line.rstrip()):
+            fail(f"{DEPENDENCIES}:{n}",
+                 f"{line.strip()!r} is neither a url nor `github owner/repo`")
+    if not named:
+        fail(DEPENDENCIES, "names no project")
 
 
 # ---- the facts ----
@@ -304,42 +324,57 @@ DATA = {
 }
 
 
+def data_rows(path, columns, fail):
+    rows = {}
+    for n, line in enumerate(read(path).split("\n"), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != columns:
+            fail(f"{path}:{n}", f"has {len(parts)} columns, not {columns}")
+            continue
+        if not parts[0].isdigit():
+            fail(f"{path}:{n}", f"starts with {parts[0]!r}, not a number")
+            continue
+        key = int(parts[0])
+        # file_to_map takes the last of a duplicate, so the first would be
+        # shadowed in silence.
+        if key in rows:
+            fail(f"{path}:{n}", f"is a second row {key}")
+        rows[key] = parts
+    return rows
+
+
 def check_data_files(files, fail):
-    for path, (rows, columns) in DATA.items():
+    rows = {}
+    for path, (count, columns) in DATA.items():
         if path not in files:
             fail(path, "is not here")
             continue
-        seen = {}
-        for n, line in enumerate(read(path).split("\n"), 1):
-            if not line.strip() or line.startswith("#"):
-                continue
-            parts = line.split("\t")
-            if len(parts) != columns:
-                fail(f"{path}:{n}", f"has {len(parts)} columns, not {columns}")
-                continue
-            if not parts[0].isdigit():
-                fail(f"{path}:{n}", f"starts with {parts[0]!r}, not a number")
-                continue
-            seen[int(parts[0])] = parts
-        missing = sorted(set(range(rows)) - set(seen))
+        rows[path] = data_rows(path, columns, fail)
+        missing = sorted(set(range(count)) - set(rows[path]))
         if missing:
             fail(path, f"has no row for {', '.join(str(m) for m in missing)}")
-        for n in sorted(seen):
-            if n >= rows:
-                fail(path, f"has a row {n}, above the {rows - 1} the bells reach")
+        for n in sorted(rows[path]):
+            if n >= count:
+                fail(path, f"has a row {n}, above the {count - 1} the bells reach")
 
-    # A cenobite's monster id and its picture both follow its number.
-    demons = "data/hellsbells_demons.txt"
-    if demons in files:
-        for line in read(demons).split("\n"):
-            if not line.strip() or line.startswith("#"):
-                continue
-            parts = line.split("\t")
-            if len(parts) != 5 or not parts[0].isdigit():
-                continue
-            n, want = int(parts[0]), 0 if parts[0] == "0" else 2546 + int(parts[0])
-            if parts[3] != str(want):
-                fail(demons, f"row {n} has monster id {parts[3]}, not {want}")
+    # Row 0 brings no cenobite; the rest name one monster each. The ids
+    # themselves are the wiki's to correct.
+    demons = rows.get("data/hellsbells_demons.txt", {})
+    ids = {}
+    for n, parts in demons.items():
+        if n == 0:
+            if parts[3] != "0":
+                fail("data/hellsbells_demons.txt", f"row 0 has monster id {parts[3]}, not 0")
+            continue
+        if not parts[3].isdigit() or int(parts[3]) <= 0:
+            fail("data/hellsbells_demons.txt", f"row {n} has no monster id")
+        elif parts[3] in ids:
+            fail("data/hellsbells_demons.txt",
+                 f"rows {ids[parts[3]]} and {n} share monster id {parts[3]}")
+        else:
+            ids[parts[3]] = n
 
 
 def main():

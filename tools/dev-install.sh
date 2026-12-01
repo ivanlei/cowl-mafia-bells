@@ -4,7 +4,9 @@
 set -e
 root="${KOLMAFIA_ROOT:-$HOME/Library/Application Support/KoLmafia}"
 here=$(cd "$(dirname "$0")/.." && pwd)
-[ -d "$root/relay" ] || { echo "no KoLmafia relay folder at $root"; exit 1; }
+for d in relay data scripts; do
+	[ -d "$root/$d" ] || { echo "no KoLmafia $d folder at $root"; exit 1; }
+done
 
 install_one() {
 	src="$1"; dst="$2"

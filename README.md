@@ -6,6 +6,8 @@ and marks the one you have set.
 
 ## Installation
 
+In KoLmafia's gCLI:
+
 ```
 git checkout ivanlei/cowl-mafia-bells
 ```
@@ -51,8 +53,9 @@ the remainder and whose picture is `cenobite<remainder>.gif`.
 ## The facts
 
 `data/hellsbells_base.txt` and `data/hellsbells_demons.txt` hold what each half
-does, a row a number. Edit them as the wiki learns more; nothing else has to
-change.
+does, a row a number. Edit them as the wiki learns more: the checker asks only
+that the rows are complete, that the columns are there, and that each cenobite
+has a monster id of its own.
 
 They do not hold the chord names. Those are read out of the `HB.names` array
 the page itself carries, so there is one copy of each name and it is KoL's.
@@ -60,7 +63,8 @@ the page itself carries, so there is one copy of each name and it is KoL's.
 Three entries are not yet known: the attentive demon's effect, whether
 sympathetic G really gives familiar experience, and the monster names for the
 knife-faced and collector demons, which follow the pattern of the five that
-have been met.
+have been met. As released the ids run 2547 to 2553, the seven after the last
+monster KoLmafia knew.
 
 ## Preferences
 
@@ -78,3 +82,12 @@ files and that fixture into KoLmafia, after which the test runs from the gCLI:
 ```
 hellsbells.test.ash
 ```
+
+Set `KOLMAFIA_ROOT` if your mafia folder is not the macOS default.
+
+`python3 .github/check.py` is the rest: imports, ASH symbols and reserved
+words, the script the page carries, the dependency, and both data files.
+
+There is no `manifest.json`, and there should not be. KoLmafia installs
+`relay/` and `data/` and ignores `tests/`, `testdata/`, `tools/` and
+`.github/`, which is what we want.

@@ -1,8 +1,6 @@
 # Hell's Bell Choir: bells 5-7 read as a number, and the cenobite it brings.
 # Bell 5 is 4, bell 6 is 2, bell 7 is 1.  0 brings nothing.
 # Columns: number, chord word, monster, monster id, what it does.
-# The monster names for 1 and 3 follow the pattern of the five seen in play;
-# neither has been met yet.
 0	plain	none	0	none
 1	extra-sharp	knife-faced demon	2547	Higher scaling cap (10k instead of 250)
 2	tremolo	vibrating demon	2548	Free (first 7 only)

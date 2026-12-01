@@ -1,7 +1,6 @@
 name: Check
 
-# One job on Linux, on main and on pull requests to it. Nothing is installed
-# and nothing is built; the repository ships what it is.
+# One job on Linux, on main and on pull requests to it.
 on:
   push:
     branches: [main]
@@ -18,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # No setup-node: the runner image ships Node, and `node --check` does not
-      # care which version.
+      # The runner image ships Node, which check.py uses to parse the page's
+      # script.
       - name: Check
         run: python3 .github/check.py
