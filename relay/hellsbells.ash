@@ -90,7 +90,10 @@ string hbStyle() {
 		+ '#hbfacts table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }'
 		+ '#hbfacts th { text-align: left; padding: 3px 6px; border-bottom: 1px solid currentColor; }'
 		+ '#hbfacts td { padding: 2px 6px; vertical-align: middle; }'
+		+ '#hbfacts tr[data-base], #hbfacts tr[data-demon] { cursor: pointer; }'
+		+ '#hbfacts tr[data-base]:not(.hbon):hover, #hbfacts tr[data-demon]:not(.hbon):hover { background: rgba(128,128,128,0.15); }'
 		+ '#hbfacts tr.hbon { background: rgba(128,128,128,0.3); font-weight: bold; }'
+		+ '#hbfacts th span { font-weight: normal; opacity: 0.75; }'
 		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; margin: 0 0 12px 0; padding-top: 10px; }'
 		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
 		+ '#hbfacts .hbpic { width: 44px; text-align: center; }'
@@ -117,7 +120,7 @@ string hbNowLine(int value, string name, string [int] base, hb_demon [int] demon
 
 string hbBaseTable(int value, string [int] names, string [int] base) {
 	buffer out;
-	out.append('<table class="hbbase"><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight</th></tr>');
+	out.append('<table class="hbbase"><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight <span>&mdash; click a row to ring it</span></th></tr>');
 	foreach n, bonus in base {
 		out.append('<tr data-base="' + n + '"' + (n == value / 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 4) + "</td><td>");
@@ -130,7 +133,7 @@ string hbBaseTable(int value, string [int] names, string [int] base) {
 
 string hbDemonTable(int value, hb_demon [int] demons) {
 	buffer out;
-	out.append('<table class="hbdemon"><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite</th></tr>');
+	out.append('<table class="hbdemon"><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite <span>&mdash; click a row to ring it</span></th></tr>');
 	foreach n, d in demons {
 		out.append('<tr data-demon="' + n + '"' + (n == value % 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 3) + '</td><td class="hbpic">');
@@ -184,6 +187,23 @@ string hbScript() {
 	out.append("var who = cell(demon, \"data-demon\", m, 3);");
 	out.append("put(\"hbnowwho\", m === 0 ? \"no cenobite\" : (who ? who.innerHTML + \" in the zone\" : \"\"));");
 	out.append("}");
+	out.append("var bells = document.querySelectorAll(\"#hb .hbbell\");");
+	out.append("function ring(first, count, want) {");
+	out.append("var v = parseInt(field.value, 10) || 0;");
+	out.append("for (var i = 0; i < count; i++) {");
+	out.append("var at = first + i;");
+	out.append("var up = (v & (64 >> at)) !== 0;");
+	out.append("var wanted = ((want >> (count - 1 - i)) & 1) !== 0;");
+	out.append("if (up !== wanted && bells[at]) bells[at].click();");
+	out.append("}");
+	out.append("}");
+	out.append("function arm(rows, key, first, count) {");
+	out.append("for (var i = 0; i < rows.length; i++) {");
+	out.append("rows[i].onclick = function () { ring(first, count, +this.getAttribute(key)); };");
+	out.append("}");
+	out.append("}");
+	out.append("arm(base, \"data-base\", 0, 4);");
+	out.append("arm(demon, \"data-demon\", 4, 3);");
 	out.append("new MutationObserver(refresh).observe(save, {childList: true, subtree: true, characterData: true});");
 	out.append("if (document.readyState === \"loading\") {");
 	out.append("document.addEventListener(\"DOMContentLoaded\", refresh);");

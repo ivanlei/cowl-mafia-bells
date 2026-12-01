@@ -62,6 +62,9 @@ void main() {
 	check(facts.contains_text("data-demon=\"7\""), "the demon rows carry their number");
 	check(facts.contains_text("hbnowname"), "the line above the tables can be rewritten");
 	check(facts.contains_text("MutationObserver"), "a bell click re-marks the tables");
+	check(facts.contains_text("cursor: pointer"), "the rows look clickable");
+	check(occurrences(facts, "click a row to ring it") == 2, "both tables say so");
+	check(facts.contains_text("bells[at].click()"), "a row click rings KoL's own bells");
 	boolean pictures = true;
 	for n from 1 to 7 {
 		if (!facts.contains_text("cenobite" + n + ".gif")) pictures = false;

@@ -30,7 +30,13 @@ Clicking a bell, or the big eye, re-marks both tables and rewrites the line
 above them, so the block always describes the arrangement on the altar rather
 than the one you arrived with.
 
-Nothing on the block is clickable, and the script submits nothing.
+Clicking a row sets that half of the arrangement and leaves the other half
+alone. It does so by clicking KoL's own bell buttons, so the bells rise and
+ring exactly as if you had moved them yourself, and the bells refuse to move
+when the page says they are stuck.
+
+The script submits nothing. An arrangement is not locked in until you press
+the button.
 
 ## How the bells read
 
