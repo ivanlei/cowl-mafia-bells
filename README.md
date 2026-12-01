@@ -98,3 +98,12 @@ words, the script the page carries, the dependency, and both data files.
 There is no `manifest.json`, and there should not be. KoLmafia installs
 `relay/` and `data/` and ignores `tests/`, `testdata/`, `tools/` and
 `.github/`, which is what we want.
+
+## License
+
+[0BSD](LICENSE). Use it for anything, with or without attribution.
+
+That covers the files here that are ours. `testdata/bell_choir.html` is a
+captured Kingdom of Loathing page, kept so the tests have something real to run
+against, and the item, monster and zone names throughout are Asymmetric
+Publications'.
