@@ -57,7 +57,11 @@ void main() {
 	check(facts.contains_text("mus stats"), "the block gives the bonus");
 	check(facts.contains_text("no cenobite"), "the block says no cenobite is set");
 	check(occurrences(facts, "<tr") == 26, "16 base rows, 8 demon rows and 2 headings");
-	check(occurrences(facts, "hbon") == 3, "one marked row in each table, plus the style rule");
+	check(occurrences(facts, "class=\"hbon\"") == 2, "one marked row in each table");
+	check(facts.contains_text("data-base=\"1\""), "the base rows carry their number");
+	check(facts.contains_text("data-demon=\"7\""), "the demon rows carry their number");
+	check(facts.contains_text("hbnowname"), "the line above the tables can be rewritten");
+	check(facts.contains_text("MutationObserver"), "a bell click re-marks the tables");
 	boolean pictures = true;
 	for n from 1 to 7 {
 		if (!facts.contains_text("cenobite" + n + ".gif")) pictures = false;
@@ -71,7 +75,8 @@ void main() {
 
 	string done = page.hbDecorate();
 	check(done.length() > page.length(), "the page grew");
-	check(done.index_of("hbfacts") < done.index_of("Lock in"), "the block comes before the button");
+	check(done.index_of("Lock in") < done.index_of("hbfacts"), "the block comes below the buttons");
+	check(done.index_of("Silence the Bells") < done.index_of("hbfacts"), "and below Silence the Bells");
 	check("".hbDecorate() == "", "a page without bells is left alone");
 
 	set_property("hellsBellsRelayChord", wasChord);

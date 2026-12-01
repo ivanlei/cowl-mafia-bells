@@ -16,7 +16,7 @@ scripts decorate choice adventures without colliding.
 
 ## What it adds
 
-A block between the altar and the "Lock in" button:
+A block below KoL's own buttons:
 
 - **One line for what is set**: the chord's name, the bonus you get after a
   fight, and the cenobite that will turn up in your zones.
@@ -25,6 +25,10 @@ A block between the altar and the "Lock in" button:
 - **Bells 5-7**, eight rows: the bells, the cenobite's picture and name, the
   word it adds to the chord, and what it does.
 - A line saying the bells are stuck, when the page says they are.
+
+Clicking a bell, or the big eye, re-marks both tables and rewrites the line
+above them, so the block always describes the arrangement on the altar rather
+than the one you arrived with.
 
 Nothing on the block is clickable, and the script submits nothing.
 

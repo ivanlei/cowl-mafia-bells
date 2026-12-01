@@ -91,6 +91,7 @@ string hbStyle() {
 		+ '#hbfacts th { text-align: left; padding: 3px 6px; border-bottom: 1px solid currentColor; }'
 		+ '#hbfacts td { padding: 2px 6px; vertical-align: middle; }'
 		+ '#hbfacts tr.hbon { background: rgba(128,128,128,0.3); font-weight: bold; }'
+		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; margin: 0 0 12px 0; padding-top: 10px; }'
 		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
 		+ '#hbfacts .hbpic { width: 44px; text-align: center; }'
 		+ '#hbfacts .hbwho { white-space: nowrap; }'
@@ -98,26 +99,27 @@ string hbStyle() {
 		+ '</style>';
 }
 
-// The line naming the arrangement that is set.
+// The line naming the arrangement that is set.  Its three spans are what the
+// script rewrites when a bell is clicked.
 string hbNowLine(int value, string name, string [int] base, hb_demon [int] demons) {
 	int b = value / 8;
 	int m = value % 8;
 	buffer out;
-	out.append('<p class="hbnow">Set: <b>');
+	out.append('<p class="hbnow hbrule">Set: <b id="hbnowname">');
 	out.append(name == "" ? "arrangement " + value : name);
-	out.append('</b> &mdash; ');
+	out.append('</b> &mdash; <span id="hbnowbonus">');
 	out.append(b == 0 ? "nothing after a fight" : base[b]);
-	out.append("; ");
+	out.append('</span>; <span id="hbnowwho">');
 	out.append(m == 0 ? "no cenobite" : demons[m].monster + " in the zone");
-	out.append(".</p>");
+	out.append("</span>.</p>");
 	return out.to_string();
 }
 
 string hbBaseTable(int value, string [int] names, string [int] base) {
 	buffer out;
-	out.append('<table><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight</th></tr>');
+	out.append('<table class="hbbase"><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight</th></tr>');
 	foreach n, bonus in base {
-		out.append(n == value / 8 ? '<tr class="hbon">' : "<tr>");
+		out.append('<tr data-base="' + n + '"' + (n == value / 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 4) + "</td><td>");
 		out.append(names.hbName(n * 8));
 		out.append("</td><td>" + bonus + "</td></tr>");
@@ -128,9 +130,9 @@ string hbBaseTable(int value, string [int] names, string [int] base) {
 
 string hbDemonTable(int value, hb_demon [int] demons) {
 	buffer out;
-	out.append('<table><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite</th></tr>');
+	out.append('<table class="hbdemon"><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite</th></tr>');
 	foreach n, d in demons {
-		out.append(n == value % 8 ? '<tr class="hbon">' : "<tr>");
+		out.append('<tr data-demon="' + n + '"' + (n == value % 8 ? ' class="hbon"' : "") + ">");
 		out.append('<td class="hbb">' + hbBells(n, 3) + '</td><td class="hbpic">');
 		if (d.monsterid > 0) {
 			out.append('<img src="/images/adventureimages/cenobite' + n + '.gif" height="40" alt="' + d.monster + '" />');
@@ -140,6 +142,56 @@ string hbDemonTable(int value, hb_demon [int] demons) {
 		out.append("<td>" + d.note + "</td></tr>");
 	}
 	out.append("</table>");
+	return out.to_string();
+}
+
+// KoL rewrites the Lock in button whenever the arrangement changes, so a
+// watcher on it re-marks the rows and rewrites the line above them.
+string hbScript() {
+	buffer out;
+	out.append("<script>");
+	out.append("(function () {");
+	out.append("var box = document.getElementById(\"hbfacts\");");
+	out.append("var field = document.getElementById(\"hbvalue\");");
+	out.append("var save = document.getElementById(\"hbsave\");");
+	out.append("if (!box || !field || !save) return;");
+	out.append("var base = box.querySelectorAll(\"tr[data-base]\");");
+	out.append("var demon = box.querySelectorAll(\"tr[data-demon]\");");
+	out.append("function mark(rows, key, want) {");
+	out.append("for (var i = 0; i < rows.length; i++) {");
+	out.append("rows[i].className = +rows[i].getAttribute(key) === want ? \"hbon\" : \"\";");
+	out.append("}");
+	out.append("}");
+	out.append("function cell(rows, key, want, n) {");
+	out.append("for (var i = 0; i < rows.length; i++) {");
+	out.append("if (+rows[i].getAttribute(key) === want) return rows[i].cells[n];");
+	out.append("}");
+	out.append("return null;");
+	out.append("}");
+	out.append("function put(id, html) {");
+	out.append("var e = document.getElementById(id);");
+	out.append("if (e) e.innerHTML = html;");
+	out.append("}");
+	out.append("function refresh() {");
+	out.append("var v = parseInt(field.value, 10) || 0;");
+	out.append("var b = Math.floor(v / 8), m = v % 8;");
+	out.append("mark(base, \"data-base\", b);");
+	out.append("mark(demon, \"data-demon\", m);");
+	out.append("var named = window.HB && HB.names && HB.names[v];");
+	out.append("put(\"hbnowname\", named || save.innerHTML.replace(/^Lock in /, \"\"));");
+	out.append("var bonus = cell(base, \"data-base\", b, 2);");
+	out.append("put(\"hbnowbonus\", b === 0 ? \"nothing after a fight\" : (bonus ? bonus.innerHTML : \"\"));");
+	out.append("var who = cell(demon, \"data-demon\", m, 3);");
+	out.append("put(\"hbnowwho\", m === 0 ? \"no cenobite\" : (who ? who.innerHTML + \" in the zone\" : \"\"));");
+	out.append("}");
+	out.append("new MutationObserver(refresh).observe(save, {childList: true, subtree: true, characterData: true});");
+	out.append("if (document.readyState === \"loading\") {");
+	out.append("document.addEventListener(\"DOMContentLoaded\", refresh);");
+	out.append("} else {");
+	out.append("refresh();");
+	out.append("}");
+	out.append("})();");
+	out.append("</script>");
 	return out.to_string();
 }
 
@@ -159,6 +211,7 @@ string hbFacts(string page) {
 	out.append(hbBaseTable(value, names, base));
 	out.append(hbDemonTable(value, demons));
 	out.append("</div>");
+	out.append(hbScript());
 	return out.to_string();
 }
 
@@ -172,13 +225,16 @@ void hbRecord(string page) {
 	if (name != "") set_property("hellsBellsRelayChordName", name);
 }
 
-// The block goes between the altar and the Lock in button.
+// The block goes below KoL's own buttons: after the centred section that ends
+// with the sound link.
 string hbDecorate(string page) {
 	string facts = page.hbFacts();
 	page.hbRecord();
 	if (facts == "") return page;
-	string anchor = '<form method="post" action="choice.php">';
-	int at = page.index_of(anchor);
+	int sound = page.index_of('id="hbsound"');
+	if (sound < 0) return page;
+	int at = page.index_of("</center>", sound);
 	if (at < 0) return page;
+	at = at + 9;
 	return page.substring(0, at) + facts + page.substring(at, page.length());
 }
