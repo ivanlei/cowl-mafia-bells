@@ -256,6 +256,35 @@ def check_injected_js(files, fail):
                     + done.stderr.strip().split("\n")[0])
 
 
+# ---- the library this needs ----
+
+# KoLmafia installs what dependencies.txt names when the project is checked
+# out. A line it cannot parse installs nothing and says nothing, and the
+# override then never runs: Choice-Override owns relay/choice.php.
+DEPENDENCIES = "dependencies.txt"
+DEP_LINE = re.compile(r"^(?:github\s+[\w.-]+/[\w.-]+|https?://\S+\.git)(?:\s+\S+)?$")
+
+
+def check_dependencies(files, fail):
+    if not EXTERNAL_IMPORTS:
+        return
+    if DEPENDENCIES not in files:
+        fail(DEPENDENCIES, f"is missing, but {len(EXTERNAL_IMPORTS)} import(s) "
+                           "come from another project")
+        return
+    lines = [l.strip() for l in read(DEPENDENCIES).split("\n")]
+    named = [l for l in lines if l and not l.startswith("#")]
+    if not named:
+        fail(DEPENDENCIES, "names no project")
+    for n, line in enumerate(lines, 1):
+        if not line or line.startswith("#"):
+            continue
+        if not DEP_LINE.match(line):
+            fail(f"{DEPENDENCIES}:{n}",
+                 f"{line!r} is not a git url ending in .git, or "
+                 "`github owner/repo`, with at most a branch after it")
+
+
 def check_js_syntax(files, fail):
     for f in files:
         if not f.endswith(".js"):
@@ -326,6 +355,7 @@ def main():
     check_ash_reserved(files, fail)
     check_injected_js(files, fail)
     check_js_syntax(files, fail)
+    check_dependencies(files, fail)
     check_data_files(files, fail)
 
     if problems:
@@ -336,7 +366,8 @@ def main():
 
     ash = sum(1 for f in files if f.endswith(".ash"))
     print(f"ok: imports, ash symbols and reserved words check out across {ash}"
-          f" ash files; the page's script parses; both data files are complete")
+          f" ash files; the page's script parses; the dependency is named and"
+          f" both data files are complete")
     return 0
 
 
