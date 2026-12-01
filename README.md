@@ -1,0 +1,70 @@
+# cowl-mafia-bells
+
+A relay override for the [Hell's Bell Choir](https://wiki.kingdomofloathing.com/Hell%27s_Bell_Choir)'s
+workshed choice, which adds a table of what each arrangement of the bells does
+and marks the one you have set.
+
+## Installation
+
+```
+git checkout ivanlei/cowl-mafia-bells
+```
+
+KoLmafia installs [Ezandora's Choice-Override](https://github.com/Ezandora/Choice-Override)
+alongside it (see `dependencies.txt`), which is the library that lets several
+scripts decorate choice adventures without colliding.
+
+## What it adds
+
+A block between the altar and the "Lock in" button:
+
+- **One line for what is set**: the chord's name, the bonus you get after a
+  fight, and the cenobite that will turn up in your zones.
+- **Bells 1-4**, sixteen rows: the bells drawn raised or resting, the chord's
+  name, and the bonus after a fight.
+- **Bells 5-7**, eight rows: the bells, the cenobite's picture and name, the
+  word it adds to the chord, and what it does.
+- A line saying the bells are stuck, when the page says they are.
+
+Nothing on the block is clickable, and the script submits nothing.
+
+## How the bells read
+
+The seven bells are a number: bell 1 is 64, bell 2 is 32, down to bell 7 is 1,
+and a raised bell counts. That number is what the page posts as `bells`, and it
+is `data-value` on the page before you touch anything.
+
+Bells 1-4 are that number divided by 8 and pick the bonus after a fight. Bells
+5-7 are the remainder and pick the cenobite, whose monster id is `2546` plus
+the remainder and whose picture is `cenobite<remainder>.gif`.
+
+## The facts
+
+`data/hellsbells_base.txt` and `data/hellsbells_demons.txt` hold what each half
+does, a row a number. Edit them as the wiki learns more; nothing else has to
+change.
+
+They do not hold the chord names. Those are read out of the `HB.names` array
+the page itself carries, so there is one copy of each name and it is KoL's.
+
+Three entries are not yet known: the attentive demon's effect, whether
+sympathetic G really gives familiar experience, and the monster names for the
+knife-faced and collector demons, which follow the pattern of the five that
+have been met.
+
+## Preferences
+
+- `hellsBellsRelayChord` - the arrangement, 0-127
+- `hellsBellsRelayChordName` - the name KoL gave it
+
+Neither starts with `_`, because the arrangement survives rollover.
+
+## Tests
+
+`tests/hellsbells.test.ash` checks the block against `testdata/bell_choir.html`,
+a copy of the real page. `tools/dev-install.sh` copies the scripts, the data
+files and that fixture into KoLmafia, after which the test runs from the gCLI:
+
+```
+hellsbells.test.ash
+```

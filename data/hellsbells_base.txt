@@ -1,0 +1,18 @@
+# Hell's Bell Choir: bells 1-4 read as a number, and what you get after a fight.
+# Bell 1 is 8, bell 2 is 4, bell 3 is 2, bell 4 is 1.  0 is silence.
+0	none
+1	mus stats
+2	myst stats
+3	mox stats
+4	all stats
+5	restore hp
+6	restore 10 mp
+7	restore 5 hp/mp
+8	get a little meat
+9	+1 fam xp?
+10	passive damage (physical)
+11	passive damage (hot)
+12	passive damage (cold)
+13	passive damage (spooky)
+14	passive damage (stench)
+15	passive damage (sleaze)

@@ -1,0 +1,85 @@
+// Checks the Hell's Bell Choir tables against a copy of the real choice page.
+// tools/dev-install.sh puts that page in KoLmafia's data folder.
+
+import "relay/hellsbells.ash";
+
+int hb_failures = 0;
+
+void check(boolean ok, string what) {
+	if (ok) {
+		print("  ok   " + what);
+	} else {
+		print("  FAIL " + what, "red");
+		hb_failures = hb_failures + 1;
+	}
+}
+
+int occurrences(string haystack, string needle) {
+	return count(haystack.split_string(needle)) - 1;
+}
+
+void main() {
+	string wasChord = get_property("hellsBellsRelayChord");
+	string wasName = get_property("hellsBellsRelayChordName");
+
+	string page = file_to_buffer("hellsbells_fixture.html").to_string();
+	check(page.length() > 1000, "the fixture loaded");
+
+	check(page.hbValue() == 8, "the arrangement reads 8");
+	check(!page.hbStuck(), "the bells are not stuck");
+
+	string [int] names = page.hbChordNames();
+	check(count(names) == 128, "KoL named all 128 arrangements");
+	check(names.hbName(0) == "silence", "0 is silence");
+	check(names.hbName(8) == "veiny C", "8 is veiny C");
+	check(names.hbName(127) == "irredeemable anticipatory G", "127 is irredeemable anticipatory G");
+
+	string [int] base = hbBaseFacts();
+	check(count(base) == 16, "the base file has 16 rows");
+	check(base[1] == "mus stats", "base 1 is mus stats");
+	check(base[9] == "+1 fam xp?", "base 9 keeps its question mark");
+
+	hb_demon [int] demons = hbDemonFacts();
+	check(count(demons) == 8, "the demon file has 8 rows");
+	check(demons[0].monster == "none", "0 brings no cenobite");
+	check(demons[7].note == "???", "the attentive demon's details are unknown");
+	boolean ids = true;
+	for n from 1 to 7 {
+		if (demons[n].monsterid != 2546 + n) ids = false;
+	}
+	check(ids, "every monster id is 2546 plus the number");
+
+	check(hbBells(8, 4) == "&#9679;&#9675;&#9675;&#9675;", "base 8 raises bell 1");
+	check(hbBells(1, 3) == "&#9675;&#9675;&#9679;", "modifier 1 raises bell 7");
+
+	string facts = page.hbFacts();
+	check(facts.contains_text("veiny C"), "the block names the arrangement");
+	check(facts.contains_text("mus stats"), "the block gives the bonus");
+	check(facts.contains_text("no cenobite"), "the block says no cenobite is set");
+	check(occurrences(facts, "<tr") == 26, "16 base rows, 8 demon rows and 2 headings");
+	check(occurrences(facts, "hbon") == 3, "one marked row in each table, plus the style rule");
+	boolean pictures = true;
+	for n from 1 to 7 {
+		if (!facts.contains_text("cenobite" + n + ".gif")) pictures = false;
+	}
+	check(pictures, "every cenobite has its picture");
+	check(!facts.contains_text("cenobite0.gif"), "the plain row has no picture");
+	check(!page.hbFacts().contains_text("stuck"), "no stuck line when the bells move");
+
+	string jammed = page.replace_string("data-stuck=\"0\"", "data-stuck=\"1\"");
+	check(jammed.hbFacts().contains_text("stuck"), "a stuck line when they do not");
+
+	string done = page.hbDecorate();
+	check(done.length() > page.length(), "the page grew");
+	check(done.index_of("hbfacts") < done.index_of("Lock in"), "the block comes before the button");
+	check("".hbDecorate() == "", "a page without bells is left alone");
+
+	set_property("hellsBellsRelayChord", wasChord);
+	set_property("hellsBellsRelayChordName", wasName);
+
+	if (hb_failures == 0) {
+		print("hell's bells: all checks passed", "green");
+	} else {
+		print("hell's bells: " + hb_failures + " failed", "red");
+	}
+}

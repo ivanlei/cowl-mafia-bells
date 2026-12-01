@@ -1,0 +1,184 @@
+// Hell's Bell Choir (choice 1643): a table of what each half of the
+// arrangement does, with the arrangement you have set marked.
+
+record hb_demon {
+	string word;
+	string monster;
+	int monsterid;
+	string note;
+};
+
+string HB_BASE_FILE = "hellsbells_base.txt";
+string HB_DEMON_FILE = "hellsbells_demons.txt";
+
+// Bells 1-4 as a number -> the bonus after a fight.
+string [int] hbBaseFacts() {
+	string [int] facts;
+	file_to_map(HB_BASE_FILE, facts);
+	return facts;
+}
+
+// Bells 5-7 as a number -> the cenobite it brings.
+hb_demon [int] hbDemonFacts() {
+	hb_demon [int] facts;
+	file_to_map(HB_DEMON_FILE, facts);
+	return facts;
+}
+
+// The value of a data attribute on the page's bell div, or "" if it is absent.
+string hbAttribute(string page, string name) {
+	int div = page.index_of("id=\"hb\"");
+	if (div < 0) return "";
+	int start = page.index_of(name + "=\"", div);
+	if (start < 0) return "";
+	start = start + name.length() + 2;
+	int stop = page.index_of("\"", start);
+	if (stop < 0) return "";
+	return page.substring(start, stop);
+}
+
+// The arrangement KoL rendered, 0-127, or -1 if the page has no bells.
+int hbValue(string page) {
+	string raw = page.hbAttribute("data-value");
+	if (raw == "") return -1;
+	return raw.to_int();
+}
+
+boolean hbStuck(string page) {
+	return page.hbAttribute("data-stuck") == "1";
+}
+
+// KoL's own chord names, indexed by arrangement, read off the page.
+string [int] hbChordNames(string page) {
+	string [int] names;
+	int start = page.index_of("HB.names = [");
+	if (start < 0) return names;
+	start = page.index_of("[", start) + 1;
+	int stop = page.index_of("]", start);
+	if (stop < 0) return names;
+	string body = page.substring(start, stop);
+	if (body.starts_with("\"")) body = body.substring(1);
+	if (body.ends_with("\"")) body = body.substring(0, body.length() - 1);
+	foreach i, part in body.split_string("\",\"") {
+		names[i] = part;
+	}
+	return names;
+}
+
+string hbName(string [int] names, int value) {
+	if (names contains value) return names[value];
+	return "";
+}
+
+// `bits` drawn as `count` circles, filled where a bell is raised.
+string hbBells(int bits, int count) {
+	buffer out;
+	int top = 1;
+	for i from 2 to count {
+		top = top * 2;
+	}
+	for i from 1 to count {
+		out.append((bits & top) > 0 ? "&#9679;" : "&#9675;");
+		top = top / 2;
+	}
+	return out.to_string();
+}
+
+string hbStyle() {
+	return '<style>'
+		+ '#hbfacts { margin: 12px auto 0; max-width: 720px; text-align: left; }'
+		+ '#hbfacts table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }'
+		+ '#hbfacts th { text-align: left; padding: 3px 6px; border-bottom: 1px solid currentColor; }'
+		+ '#hbfacts td { padding: 2px 6px; vertical-align: middle; }'
+		+ '#hbfacts tr.hbon { background: rgba(128,128,128,0.3); font-weight: bold; }'
+		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
+		+ '#hbfacts .hbpic { width: 44px; text-align: center; }'
+		+ '#hbfacts .hbwho { white-space: nowrap; }'
+		+ '#hbfacts .hbnow { margin: 0 0 10px 0; }'
+		+ '</style>';
+}
+
+// The line naming the arrangement that is set.
+string hbNowLine(int value, string name, string [int] base, hb_demon [int] demons) {
+	int b = value / 8;
+	int m = value % 8;
+	buffer out;
+	out.append('<p class="hbnow">Set: <b>');
+	out.append(name == "" ? "arrangement " + value : name);
+	out.append('</b> &mdash; ');
+	out.append(b == 0 ? "nothing after a fight" : base[b]);
+	out.append("; ");
+	out.append(m == 0 ? "no cenobite" : demons[m].monster + " in the zone");
+	out.append(".</p>");
+	return out.to_string();
+}
+
+string hbBaseTable(int value, string [int] names, string [int] base) {
+	buffer out;
+	out.append('<table><tr><th colspan="3">Bells 1&ndash;4 &mdash; after a fight</th></tr>');
+	foreach n, bonus in base {
+		out.append(n == value / 8 ? '<tr class="hbon">' : "<tr>");
+		out.append('<td class="hbb">' + hbBells(n, 4) + "</td><td>");
+		out.append(names.hbName(n * 8));
+		out.append("</td><td>" + bonus + "</td></tr>");
+	}
+	out.append("</table>");
+	return out.to_string();
+}
+
+string hbDemonTable(int value, hb_demon [int] demons) {
+	buffer out;
+	out.append('<table><tr><th colspan="5">Bells 5&ndash;7 &mdash; the cenobite</th></tr>');
+	foreach n, d in demons {
+		out.append(n == value % 8 ? '<tr class="hbon">' : "<tr>");
+		out.append('<td class="hbb">' + hbBells(n, 3) + '</td><td class="hbpic">');
+		if (d.monsterid > 0) {
+			out.append('<img src="/images/adventureimages/cenobite' + n + '.gif" height="40" alt="' + d.monster + '" />');
+		}
+		out.append("</td><td>" + d.word + "</td>");
+		out.append('<td class="hbwho">' + (d.monsterid > 0 ? d.monster : "") + "</td>");
+		out.append("<td>" + d.note + "</td></tr>");
+	}
+	out.append("</table>");
+	return out.to_string();
+}
+
+string hbFacts(string page) {
+	int value = page.hbValue();
+	if (value < 0) return "";
+	string [int] names = page.hbChordNames();
+	string [int] base = hbBaseFacts();
+	hb_demon [int] demons = hbDemonFacts();
+	string name = names.hbName(value);
+
+	buffer out;
+	out.append(hbStyle());
+	out.append('<div id="hbfacts">');
+	out.append(hbNowLine(value, name, base, demons));
+	if (page.hbStuck()) out.append('<p class="hbnow">The bells are stuck and will not move.</p>');
+	out.append(hbBaseTable(value, names, base));
+	out.append(hbDemonTable(value, demons));
+	out.append("</div>");
+	return out.to_string();
+}
+
+// What is set, for anything else that wants to know; KoLmafia tracks nothing
+// about the choir, and the arrangement survives rollover.
+void hbRecord(string page) {
+	int value = page.hbValue();
+	if (value < 0) return;
+	set_property("hellsBellsRelayChord", value.to_string());
+	string name = page.hbChordNames().hbName(value);
+	if (name != "") set_property("hellsBellsRelayChordName", name);
+}
+
+// The block goes between the altar and the Lock in button.
+string hbDecorate(string page) {
+	string facts = page.hbFacts();
+	page.hbRecord();
+	if (facts == "") return page;
+	string anchor = '<form method="post" action="choice.php">';
+	int at = page.index_of(anchor);
+	if (at < 0) return page;
+	return page.substring(0, at) + facts + page.substring(at, page.length());
+}
