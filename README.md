@@ -28,6 +28,32 @@ A block below KoL's own buttons:
   word it adds to the chord, and what it does.
 - A line saying the bells are stuck, when the page says they are.
 
+## Playing Jingle Bells
+
+A **Play Jingle Bells** button, which rings the chorus on the bells and swings
+them as it goes. It costs nothing: all of the choir's sound is made in the
+browser, so the button posts nothing, spends no turn, and works while the bells
+are stuck.
+
+The seven bells are G, A&#9837;, B&#9837;, C, D&#9837;, E&#9837; and F &mdash;
+`HB.tuning` on the page says so, 196 Hz being G3. That is the A&#9837; major
+scale with the G below it, and the chorus of Jingle Bells needs five notes,
+do to sol. Only one bell has those five above it, so the key is not a choice
+anyone made: the tune lands on bells 2 to 6, and `relay/hbtune.js` works that
+out from `HB.tuning` rather than naming bells, so a retune follows.
+
+The verse cannot be played and is not in the file. It wants sol and la below
+the tonic &mdash; E&#9837;3 and F3 &mdash; and the lowest bell is G3. Its range
+is a twelfth and the choir spans a minor seventh.
+
+The player is its own Web Audio voice rather than a run of clicks on KoL's
+bells: a click on a raised bell makes no sound, a click on a resting one moves
+what `Lock in` would submit, and when the bells are stuck a click makes no sound
+at all. It takes the tuning, partials, decay and twiddles from `HB` so it
+sounds like the page, shortens the decay so the melody is legible, and mixes
+above the choir's own chord, which goes on chiming underneath. KoL's mute
+silences it, and the bells still move.
+
 Clicking a bell, or the big eye, re-marks both tables and rewrites the line
 above them, so the block always describes the arrangement on the altar rather
 than the one you arrived with.
@@ -82,6 +108,10 @@ Neither starts with `_`, because the arrangement survives rollover.
 
 ## Tests
 
+`node tests/hbtune.test.js` checks the tune: sixteen bars of four beats, the
+chorus as the source writes it, and that A&#9837; is the only key KoL's tuning
+can play it in.
+
 `tests/hellsbells.test.ash` checks the block against `testdata/bell_choir.html`,
 a copy of the real page. `tools/dev-install.sh` copies the scripts, the data
 files and that fixture into KoLmafia, after which the test runs from the gCLI:
@@ -93,7 +123,9 @@ hellsbells.test.ash
 Set `KOLMAFIA_ROOT` if your mafia folder is not the macOS default.
 
 `python3 .github/check.py` is the rest: imports, ASH symbols and reserved
-words, the script the page carries, the dependency, and both data files.
+words, the script the page carries, every `.js` file and that the ASH and
+`relay/` agree on its name, the node suites above, the dependency, and both
+data files.
 
 There is no `manifest.json`, and there should not be. KoLmafia installs
 `relay/` and `data/` and ignores `tests/`, `testdata/`, `tools/` and

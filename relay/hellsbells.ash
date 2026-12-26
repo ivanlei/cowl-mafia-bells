@@ -10,6 +10,7 @@ record hb_demon {
 
 string HB_BASE_FILE = "hellsbells_base.txt";
 string HB_DEMON_FILE = "hellsbells_demons.txt";
+string HB_TUNE_FILE = "hbtune.js";
 
 // Written into the page once, as attributes the script reads back.
 string HB_NO_BONUS = "nothing after a fight";
@@ -99,12 +100,27 @@ string hbStyle() {
 		+ '#hbfacts th span { font-weight: normal; opacity: 0.75; }'
 		+ '#hbfacts .hbrule { border-top: 1px solid currentColor; padding-top: 10px; }'
 		+ '#hbfacts .hbb { font-family: monospace; letter-spacing: 2px; white-space: nowrap; }'
+		+ '#hbfacts .hbtune { margin: 0 0 12px 0; }'
+		+ '#hbfacts .hbtune span { margin-left: 8px; font-size: 0.9em; opacity: 0.75; }'
+		// KoL animates .hbbell.up.ring, so a resting bell handed ring does not
+		// move. This is the same animation with no raised bell required.
+		+ '#hb .hbbell.hbswing img { animation: hbring 0.8s ease-in-out; }'
 		+ '#hbfacts .hbpic { text-align: center; }'
 		// A stated line height, or a flat sign in the name grows the line.
 		+ '#hbfacts .hbnow { margin: 0 0 10px 0; line-height: 1.6; }'
 		// KoL's button, not ours: holds its height when the name has a flat sign.
 		+ '#hbsave { line-height: 1.6; }'
 		+ '</style>';
+}
+
+// The button that plays the chorus, and the script behind it. The line is
+// hidden until the script has loaded and found the notes in KoL's tuning, so a
+// script that never arrives leaves no dead button and no orphan sentence. The
+// version is the file's length, so a changed script is not served from cache.
+string hbTune() {
+	return '<p class="hbtune" id="hbtunebox" hidden><button type="button" id="hbplay">Play Jingle Bells</button>'
+		+ '<span>the chorus, on the bells that carry it; nothing is posted</span></p>'
+		+ '<script defer src="/' + HB_TUNE_FILE + '?v=' + file_to_buffer(HB_TUNE_FILE).length() + '"></script>';
 }
 
 // The line naming the arrangement that is set.  Its three spans are what the
@@ -243,6 +259,7 @@ string hbFacts(string page) {
 	out.append(hbStyle());
 	out.append('<div id="hbfacts">');
 	out.append(hbNowLine(value, name, base, demons));
+	out.append(hbTune());
 	if (page.hbStuck()) out.append('<p class="hbnow">The bells are stuck and will not move.</p>');
 	out.append(hbBaseTable(value, names, base));
 	out.append(hbDemonTable(value, demons));

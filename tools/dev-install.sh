@@ -20,6 +20,7 @@ install_one() {
 
 echo "installing into $root"
 for f in "$here"/relay/*.ash; do install_one "$f" "$root/relay/$(basename "$f")"; done
+for f in "$here"/relay/*.js; do install_one "$f" "$root/relay/$(basename "$f")"; done
 for f in "$here"/data/*.txt; do install_one "$f" "$root/data/$(basename "$f")"; done
 for f in "$here"/tests/*.ash; do install_one "$f" "$root/scripts/$(basename "$f")"; done
 install_one "$here/testdata/bell_choir.html" "$root/data/hellsbells_fixture.html"

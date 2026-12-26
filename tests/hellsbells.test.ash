@@ -75,6 +75,21 @@ void main() {
 	check(occurrences(facts, "<colgroup>") == 2, "both tables fix their widths");
 	check(occurrences(facts, "click a row to ring it") == 2, "both tables say so");
 	check(facts.contains_text("bells[at].click()"), "a row click rings KoL's own bells");
+	check(facts.contains_text('id="hbplay"'), "the block carries the play button");
+	check(facts.contains_text('<p class="hbtune" id="hbtunebox" hidden>'),
+		"the whole line is hidden until the script can play");
+	check(facts.contains_text('<button type="button" id="hbplay">'),
+		"and the button is a button, not a submit");
+	check(facts.contains_text("Play Jingle Bells"), "and says what it plays");
+	check(facts.contains_text('<script defer src="/' + HB_TUNE_FILE + '?v='),
+		"the tune script is named and deferred");
+	check(!facts.contains_text(HB_TUNE_FILE + "?v=0\""),
+		"its version is the file's length, so KoLmafia found the file");
+	check(facts.contains_text(".hbbell.hbswing img"),
+		"a resting bell can swing, which KoL's own rule does not reach");
+	check(facts.index_of("hbplay") < facts.index_of("<table"),
+		"the button comes above the tables");
+
 	boolean pictures = true;
 	for n from 1 to 7 {
 		if (!facts.contains_text("cenobite" + n + ".gif")) pictures = false;

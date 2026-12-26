@@ -280,6 +280,43 @@ def check_js_syntax(files, fail):
             fail(f, done.stderr.strip().split("\n")[0])
 
 
+# ---- the scripts the page loads, and the tests over them ----
+
+# A name in the ash and a file in relay/ are two halves of one URL.
+JS_LITERAL = re.compile(r'"([A-Za-z0-9_.-]+\.js)"')
+
+
+def check_js_assets(files, fail, shipped):
+    # KoLmafia serves relay/ as the web root, so a rename on one side alone is a
+    # 404 the page never reports and a button that quietly does nothing.
+    named = {}
+    for f in files:
+        if not f.endswith(".ash"):
+            continue
+        for m in JS_LITERAL.finditer(read(f)):
+            named.setdefault(m.group(1), f)
+    for name, where in sorted(named.items()):
+        if f"relay/{name}" not in shipped:
+            fail(where, f"names {name}, which is not a file we ship in relay/")
+    for f in files:
+        if f.startswith("relay/") and f.endswith(".js") and Path(f).name not in named:
+            fail(f, "is shipped, but no ash names it, so no page loads it")
+
+
+def check_node_tests(files, fail):
+    # They are the only check over the melody and over where it lands on the
+    # bells, so a run that skips them is a run that checks neither.
+    for f in sorted(files):
+        if not (f.startswith("tests/") and f.endswith(".test.js")):
+            continue
+        done = node([f])
+        if done is None:
+            fail(f, "needs node to run")
+        elif done.returncode != 0:
+            said = (done.stderr.strip() or done.stdout.strip()).split("\n")
+            fail(f, "fails: " + (said[0] if said else "no output"))
+
+
 # ---- the library this needs ----
 
 # KoLmafia installs what dependencies.txt names when the project is checked
@@ -390,6 +427,8 @@ def main():
     check_ash_reserved(files, fail)
     check_injected_js(files, fail)
     check_js_syntax(files, fail)
+    check_js_assets(files, fail, shipped)
+    check_node_tests(files, fail)
     check_dependencies(files, fail)
     check_data_files(files, fail)
 
@@ -400,9 +439,12 @@ def main():
         return 1
 
     ash = sum(1 for f in files if f.endswith(".ash"))
+    js = sum(1 for f in files if f.endswith(".js"))
+    suites = sum(1 for f in files if f.startswith("tests/") and f.endswith(".test.js"))
     print(f"ok: imports, ash symbols and reserved words check out across {ash}"
-          f" ash files; the page's script parses; the dependency is named and"
-          f" both data files are complete")
+          f" ash files; the page's script parses, {js} js files parse and every"
+          f" one the ash names is here; {suites} node test suite(s) pass; the"
+          f" dependency is named and both data files are complete")
     return 0
 
 
