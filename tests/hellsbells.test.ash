@@ -172,6 +172,20 @@ void main() {
 	// A quote inside a double-quoted attribute closes it, leaving the picker
 	// holding half a name.
 	check(!"The \"Fun\" House".hbZoneValue().contains_text("\""), "no bare quote survives into the attribute");
+
+	// And the decoded value stays inside ASCII, because it travels as a query
+	// and what KoLmafia makes of a percent-encoded character above ASCII is a
+	// question this avoids rather than answers.  It holds today because a name
+	// KoL writes with an entity -- LavaCo&trade; Lamp Factory -- is that
+	// entity's characters to KoLmafia, not the mark they spell.
+	int wide = 0;
+	foreach l in $locations[] {
+		string decoded = l.to_string().hbZoneValue().entity_decode();
+		for i from 0 to decoded.length() - 1 {
+			if (decoded.char_at(i).to_int() > 127) wide = wide + 1;
+		}
+	}
+	check(wide == 0, "no zone's value needs a character above ASCII");
 	check(occurrences(pick, "selected") <= 1, "at most one zone is selected");
 
 	print("the zone table");
