@@ -104,6 +104,47 @@ string hbStyle() {
 		+ '#hbfacts .hbnow { margin: 0 0 10px 0; line-height: 1.6; }'
 		// KoL's button, not ours: holds its height when the name has a flat sign.
 		+ '#hbsave { line-height: 1.6; }'
+		// The tab strip. Spans rather than buttons: the block is injected into
+		// KoL's own form, where a button defaults to submit and would answer
+		// the choice.
+		+ '#hbfacts .hbtabs { border-bottom: 1px solid currentColor; margin-bottom: 10px; padding-left: 4px; }'
+		// Pulled down a pixel so each tab's own bottom edge lies on the
+		// strip's line, which is what lets the open one erase it below.
+		+ '#hbfacts .hbtab { background: rgba(128,128,128,0.18); border: 1px solid currentColor;'
+		+ ' border-radius: 4px 4px 0 0; cursor: pointer; display: inline-block;'
+		+ ' margin: 0 2px -1px 0; padding: 3px 12px; }'
+		+ '#hbfacts .hbtab:hover { background: rgba(128,128,128,0.32); }'
+		// The open tab paints its own bottom edge out in the page's colour, so
+		// it reads as part of the panel below rather than a box above it.
+		// CanvasText over Canvas for the same reason the list below uses them.
+		+ '#hbfacts .hbtab.hbon { background: #fff; background: Canvas; color: CanvasText;'
+		+ ' border-bottom-color: #fff; border-bottom-color: Canvas; font-weight: bold; }'
+		// Dimmed while a zone is being read.  Deliberately not emptied: the
+		// table is 400 pixels tall, and taking it away shrinks the page under
+		// the reader, which the browser answers by moving them up it.
+		+ '#hbfacts .hbwait { opacity: 0.45; }'
+		+ '#hbfacts .hbpanel[hidden] { display: none; }'
+		+ '#hbfacts .hbpick { margin: 0 0 10px 0; }'
+		// The combo box, styled here rather than in a file of its own so the
+		// block carries one stylesheet. CanvasText over Canvas is the system
+		// pairing, so the list follows light and dark without being told
+		// which the page is; the flat colour before it is for anything that
+		// does not know those keywords.
+		+ '#hbfacts .hbcombo { display: inline-block; position: relative; }'
+		+ '#hbfacts select.hbcombo-source { display: none; }'
+		+ '#hbfacts .hbcombo-box { width: 22em; }'
+		// Over the page rather than in it: a list that pushed the table down
+		// would move what you were about to click.
+		+ '#hbfacts .hbcombo-list { background: #fff; background: Canvas; color: CanvasText;'
+		+ ' border: 1px solid currentColor; display: none; left: 0; max-height: 16em;'
+		+ ' max-width: min(90vw, 44em); min-width: 100%; overflow-y: auto;'
+		+ ' position: absolute; top: 100%; width: max-content; z-index: 100; }'
+		+ '#hbfacts .hbcombo-item { cursor: pointer; padding: 2px 4px; white-space: nowrap; }'
+		// Hover and keyboard share one highlight: two marks for "pointing at"
+		// and "on" is two things to read in a list you are scanning.
+		+ '#hbfacts .hbcombo-item:hover, #hbfacts .hbcombo-item.hbcombo-on { background: rgba(128,128,128,0.3); }'
+		+ '#hbfacts .hbcombo-more { border-top: 1px solid currentColor; cursor: default;'
+		+ ' font-size: 11px; opacity: 0.75; padding: 3px 4px; }'
 		+ '</style>';
 }
 
@@ -188,8 +229,11 @@ string hbScript() {
 	out.append("if (!box || !field || !save) return;");
 	// What the page arrived at is what is set: read before any bell moves.
 	out.append("var arrived = parseInt(field.value, 10) || 0;");
-	out.append("var base = box.querySelectorAll(\"tr[data-base]\");");
-	out.append("var demon = box.querySelectorAll(\"tr[data-demon]\");");
+	// Scoped to the first panel.  The zone table's rows carry data-base too,
+	// and cell() below takes the first row it finds -- which in that table is
+	// a different column.
+	out.append("var base = box.querySelectorAll(\"#hbbells tr[data-base]\");");
+	out.append("var demon = box.querySelectorAll(\"#hbbells tr[data-demon]\");");
 	out.append("function mark(rows, key, want) {");
 	out.append("for (var i = 0; i < rows.length; i++) {");
 	out.append("rows[i].className = +rows[i].getAttribute(key) === want ? \"hbon\" : \"\";");
@@ -214,6 +258,8 @@ string hbScript() {
 	out.append("var b = Math.floor(v / 8), m = v % 8;");
 	out.append("mark(base, \"data-base\", b);");
 	out.append("mark(demon, \"data-demon\", m);");
+	// Re-queried rather than captured: the zone table arrives after this runs.
+	out.append("mark(box.querySelectorAll(\"#hbzonetable tr[data-base]\"), \"data-base\", b);");
 	out.append("var named = window.HB && HB.names && HB.names[v];");
 	out.append("put(\"hbnowname\", named || save.innerHTML.replace(/^Lock in /, \"\"));");
 	out.append("put(\"hbnowlabel\", said(\"hbnowlabel\", v === arrived ? \"data-set\" : \"data-draft\"));");
@@ -239,6 +285,56 @@ string hbScript() {
 	out.append("}");
 	out.append("arm(base, \"data-base\", 0, 4);");
 	out.append("arm(demon, \"data-demon\", 4, 3);");
+	out.append("var tabs = box.querySelectorAll(\".hbtab\");");
+	out.append("function show(which) {");
+	out.append("for (var i = 0; i < tabs.length; i++) {");
+	out.append("var name = tabs[i].getAttribute(\"data-panel\");");
+	out.append("tabs[i].className = \"hbtab\" + (name === which ? \" hbon\" : \"\");");
+	out.append("var panel = document.getElementById(name);");
+	out.append("if (panel) panel.hidden = name !== which;");
+	out.append("}");
+	// Fetched when the tab is first opened rather than at load: a zone nobody
+	// asked to see is sixteen lookups for nothing.
+	out.append("if (which === \"hbzone\" && !asked) load();");
+	out.append("}");
+	out.append("for (var t = 0; t < tabs.length; t++) {");
+	out.append("tabs[t].onclick = function () { show(this.getAttribute(\"data-panel\")); };");
+	out.append("}");
+	out.append("var pick = document.getElementById(\"hbzonepick\");");
+	out.append("var into = document.getElementById(\"hbzonetable\");");
+	// The table is the server's: the replacement is KoLmafia's own function
+	// and the sixteen answers for one zone are a lookup this page cannot do.
+	// Set when a load is under way or done, and cleared again if it failed, so
+	// that opening the tab after a failure tries once more rather than leaving
+	// the error sitting there.
+	out.append("var asked = false;");
+	out.append("function load() {");
+	out.append("if (!pick || !into) return;");
+	out.append("asked = true;");
+	out.append("var want = pick.value;");
+	// Dimmed rather than replaced, so the page keeps its height.  Only the
+	// first read has nothing to dim, and growing a page moves nobody.
+	out.append("into.className = \"hbwait\";");
+	out.append("if (!into.innerHTML) into.innerHTML = \"Reading the bells&hellip;\";");
+	out.append("fetch(\"/hellsbells_zone.ash?zone=\" + encodeURIComponent(want))");
+	out.append(".then(function (r) { return r.text(); })");
+	out.append(".then(function (html) {");
+	// A zone answered while another was already asked for: the later answer is
+	// the one wanted, so an earlier one that lands late is dropped.
+	out.append("if (pick.value !== want) return;");
+	out.append("into.className = \"\";");
+	out.append("into.innerHTML = html;");
+	out.append("arm(into.querySelectorAll(\"tr[data-base]\"), \"data-base\", 0, 4);");
+	out.append("refresh();");
+	out.append("})");
+	// The old table names a zone the box no longer shows, so it goes even
+	// though replacing it costs the jump above.  A wrong answer that looks
+	// right is worse than a page that moves.
+	out.append(".catch(function () { asked = false; into.className = \"\";");
+	out.append("into.innerHTML = \"The zone could not be read.\"; });");
+	out.append("}");
+	out.append("if (pick) pick.onchange = load;");
+	out.append("if (window.hbCombo && pick) window.hbCombo(pick);");
 	out.append("new MutationObserver(refresh).observe(save, {childList: true, subtree: true, characterData: true});");
 	out.append("if (document.readyState === \"loading\") {");
 	out.append("document.addEventListener(\"DOMContentLoaded\", refresh);");
@@ -247,6 +343,51 @@ string hbScript() {
 	out.append("}");
 	out.append("})();");
 	out.append("</script>");
+	return out.to_string();
+}
+
+string HB_TAB_BELLS = "Set the Bells";
+string HB_TAB_ZONE = "Replacements";
+
+string hbTabs() {
+	return '<div class="hbtabs">'
+		+ '<span class="hbtab hbon" data-panel="hbbells">' + HB_TAB_BELLS + '</span>'
+		+ '<span class="hbtab" data-panel="hbzone">' + HB_TAB_ZONE + '</span>'
+		+ '</div>';
+}
+
+// A zone's name as an attribute value.  The invariant, which the test checks
+// over every zone, is that this decodes back to exactly the name it was given:
+// the browser hands hellsbells_zone.ash whatever the attribute decodes to, and
+// that script matches it against the zone's own name.
+//
+// entity_encode alone does not get there.  It leaves a double quote as it is,
+// and The "Fun" House has two -- a quote inside a double-quoted attribute
+// closes it, leaving the picker holding half a name.
+string hbZoneValue(string name) {
+	return name.entity_encode().replace_string("\"", "&quot;").to_string();
+}
+
+// The same name as something to read, where a quote is harmless and only the
+// encoding matters.  Decoded first so a name that already carries an entity is
+// not encoded twice and read as the characters spelling it.
+string hbZoneText(string name) {
+	return name.entity_decode().entity_encode();
+}
+
+// Every zone KoLmafia knows, as the <select> hbcombo.js turns into a box you
+// can type at.  Opens on where you last adventured, which is the zone bare
+// `hbell` reports and the one most likely being asked about.
+string hbZonePicker() {
+	location here = get_property("lastAdventure").to_location();
+	buffer out;
+	out.append('<p class="hbpick"><select id="hbzonepick" data-hb-ask="type to find a zone">');
+	foreach l in $locations[] {
+		string name = l.to_string();
+		out.append('<option value="' + name.hbZoneValue() + '"'
+			+ (l == here ? " selected" : "") + ">" + name.hbZoneText() + "</option>");
+	}
+	out.append("</select></p>");
 	return out.to_string();
 }
 
@@ -264,11 +405,21 @@ string hbFacts(string page) {
 	buffer out;
 	out.append(hbStyle());
 	out.append('<div id="hbfacts">');
+	// Above the tabs, not in one: what is set is worth reading while picking a
+	// zone on the other tab.
 	out.append(hbNowLine(value, name, base, demons));
 	if (page.hbStuck()) out.append('<p class="hbnow">The bells are stuck and will not move.</p>');
+	out.append(hbTabs());
+	out.append('<div class="hbpanel" id="hbbells">');
 	out.append(hbBaseTable(value, names, base));
 	out.append(hbDemonTable(value, demons));
 	out.append("</div>");
+	out.append('<div class="hbpanel" id="hbzone" hidden>');
+	out.append(hbZonePicker());
+	out.append('<div id="hbzonetable"></div>');
+	out.append("</div>");
+	out.append("</div>");
+	out.append('<script src="/hbcombo.js"></script>');
 	out.append(hbScript());
 	return out.to_string();
 }

@@ -39,6 +39,13 @@ int hbellValue(string bits) {
 
 // The four leftmost bells as the four characters KoLmafia's own hellsbells
 // command speaks.
+// The snarfblat, where the zone has one.  58 of the 602 zones have none, and
+// 30 more share theirs -- every Shadow Rift is 567 -- so a number is printed
+// only when it is this zone's own way of naming it to the command.
+string hbZoneNumber(location where) {
+	return where.id > 0 ? " (zone " + where.id + ")" : "";
+}
+
 string hbellFour(int n) {
 	string out = "";
 	for b from 3 downto 0 {
@@ -144,7 +151,7 @@ string hbellTableHtml(location where, string bells) {
 	buffer out;
 	// The zone, and nothing else: which one was asked for is the one thing the
 	// table itself never says.
-	out.append(where.to_string().entity_encode() + " (zone " + where.id + ")<br>");
+	out.append(where.to_string().entity_encode() + where.hbZoneNumber() + "<br>");
 	out.append("<table border=2 cols=3>");
 	out.append("<tr><th>Bells</th><th>Combat buff</th><th>Replaces</th></tr>");
 	out.append(rows);

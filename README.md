@@ -14,20 +14,25 @@ git checkout ivanlei/cowl-mafia-bells
 
 ## The page
 
-Under KoL's own buttons:
+Under KoL's own buttons, a line for the arrangement — chord name, combat buff,
+cenobite. It reads `Set:` for the arrangement in force and `Not set yet:` for
+one you have clicked but not locked in, and a stuck line when the bells will
+not move. Then two tabs.
 
-- **A line for the arrangement** — chord name, combat buff, cenobite. It reads
-  `Set:` for the arrangement in force and `Not set yet:` for one you have
-  clicked but not locked in.
+**Set the Bells**
+
 - **Bells 1-4**, sixteen rows: bells, chord name, combat buff.
 - **Bells 5-7**, eight rows: bells, the cenobite's picture and name, the word
   it adds to the chord, what it gives. The tremolo row counts down the
   vibrating demon's seven free fights.
-- **A stuck line** when the bells will not move.
 
-Clicking a bell re-marks both tables. Clicking a row sets that half of the
-arrangement and leaves the other half alone. Nothing is locked in until you
-press the button.
+**Replacements** — type a zone into the box and see which monster each of the
+sixteen bells-1-4 arrangements replaces there, the same answer `hbell <zone>`
+prints. It opens on the zone you last adventured in.
+
+Clicking a bell re-marks the tables. Clicking a row on any tab sets that half
+of the arrangement and leaves the other half alone. Nothing is locked in until
+you press the button.
 
 ## The `hbell` command
 
