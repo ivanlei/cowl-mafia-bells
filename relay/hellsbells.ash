@@ -138,6 +138,15 @@ string hbBaseTable(int value, string [int] names, string [int] base) {
 	return out.to_string();
 }
 
+// A note with a # in it counts something down, which no data file can know:
+// the vibrating demon's seven free fights a day.  KoLmafia counts the ones
+// taken, so what is left is the rest of the seven, and never below none.
+string hbNote(hb_demon d) {
+	if (!d.note.contains_text("#")) return d.note;
+	int left = 7 - get_property("_vibratingDemonsDefeated").to_int();
+	return d.note.replace_string("#", (left < 0 ? 0 : left).to_string()).to_string();
+}
+
 string hbDemonTable(int value, hb_demon [int] demons) {
 	buffer out;
 	out.append('<table class="hbdemon">');
@@ -151,7 +160,7 @@ string hbDemonTable(int value, hb_demon [int] demons) {
 		}
 		out.append("</td><td>" + d.word + "</td>");
 		out.append('<td class="hbwho">' + (d.monsterid > 0 ? d.monster : "") + "</td>");
-		out.append("<td>" + d.note + "</td></tr>");
+		out.append("<td>" + hbNote(d) + "</td></tr>");
 	}
 	out.append("</table>");
 	return out.to_string();

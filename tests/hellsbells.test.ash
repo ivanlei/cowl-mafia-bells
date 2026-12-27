@@ -43,8 +43,14 @@ void main() {
 	hb_demon [int] demons = hbDemonFacts();
 	check(count(demons) == 8, "the demon file has 8 rows");
 	check(demons[0].monster == "none", "0 brings no cenobite");
-	check(demons[7].note.contains_text("black sunglasses case"),
+	check(demons[7].note == "drops black sunglasses case",
 		"the attentive demon drops a black sunglasses case");
+	// The vibrating demon's row counts down, so its note is the one that is
+	// not finished until the page fills the # in.
+	check(demons[2].note.contains_text("#"), "the tremolo note carries a count");
+	check(hbNote(demons[2]).contains_text("/7 free fights remaining")
+		&& !hbNote(demons[2]).contains_text("#"), "which hbNote fills in");
+	check(hbNote(demons[4]) == "drops booze", "a note with no count is left alone");
 	check(demons[0].monsterid == 0, "row 0 names no monster");
 	boolean ids = true;
 	int [int] seen;
