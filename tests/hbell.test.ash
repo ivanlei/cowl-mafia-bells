@@ -66,6 +66,8 @@ void main() {
 
 	// --- the table ---
 	string table = hbellTableHtml(pantry, "0110000");
+	check(table.starts_with(pantry + " (zone " + pantry.id + ")<br><table"),
+		"the zone is named, and then the table begins");
 	check(occurrences(table, "<table") == 1, "one table");
 	check(occurrences(table, "</table>") == 1, "and it is closed");
 	// A heading row and the sixteen arrangements.
@@ -81,8 +83,6 @@ void main() {
 	check(occurrences(table, " \\(set\\)") == 1, "exactly one arrangement is marked as set");
 	check(occurrences(table, "<b>") == 3, "and its three cells are the only bold ones");
 	check(table.contains_text("<td><b>0110 (set)</b></td>"), "the marked one is 0110");
-	check(table.contains_text("zone " + pantry.id), "the words above name the zone");
-	check(table.contains_text("Bells 5-7"), "and say the last three make no difference");
 	boolean everyRow = true;
 	for n from 0 to 15 {
 		if (!table.contains_text(hbellFour(n))) everyRow = false;
@@ -129,10 +129,6 @@ void main() {
 				!= hells_bells_demon_replacement(pantry, hbellFour(n + count(seen)) + "000")) cycles = false;
 		}
 		check(cycles, "the arrangements cycle with the number of targets");
-		check(table.contains_text("arrangements repeat"), "and the heading says so");
-	} else {
-		check(table.contains_text("cannot reach the rest"),
-			"a zone of sixteen or more says the rest are unreachable");
 	}
 
 	// A zone with more monsters than the sixteen positions reach.
@@ -143,7 +139,7 @@ void main() {
 			hbellFour(n) + "000").to_string()] = 1;
 	}
 	check(count(bigSeen) == 16, "a large zone fills all sixteen positions");
-	check(big.contains_text("cannot reach the rest"), "and its heading says the rest are out of reach");
+	check(occurrences(big, "<tr>") == 17, "and it is still sixteen rows and a heading");
 
 	// --- the reading of what is set ---
 	string now = hbellNowHtml("0110010", "", pantry, 3);

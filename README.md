@@ -59,12 +59,11 @@ Both answers come out as an HTML table, the way mafia's own `banishes`,
 proportional font, so a column reached by padding with spaces lines up in the
 session log and nowhere a reader is looking.
 
-The table puts the bonus after a fight beside the monster, because the same
-four bells pick both: a row cannot be had for its target without taking its
-bonus, and the one you have set is the bold row. The words above it say how
-many of the zone's monsters can be replaced at all -- below sixteen the
-arrangements repeat, so a target usually offers a choice of bonus, and at
-sixteen a zone with more monsters than that cannot reach the rest.
+The table puts the combat buff beside the monster, because the same four bells
+pick both: a row cannot be had for its target without taking its buff, and the
+one you have set is the bold row. A zone with fewer than sixteen monsters to
+replace repeats itself down the table, so a target there usually offers a
+choice of buff; one with more than sixteen cannot reach the rest at all.
 
 KoLmafia computes the replacement itself, through
 `hells_bells_demon_replacement()`, so the command does no hashing and keeps no
