@@ -50,14 +50,21 @@ Bells 1-4 are that number divided by 8 and pick the bonus after a fight. Bells
 5-7 are the remainder and pick the cenobite, whose monster id is `2546` plus
 the remainder and whose picture is `cenobite<remainder>.gif`.
 
+Bells 1-4 do a second thing this script does not show: they also pick *which*
+monster in a zone the cenobite replaces, by position in the zone's monsters
+sorted on the MD5 of `hellsbells:<zone id>:<monster id>`. The choir replaces up
+to 66 monsters a day.
+
+The bells can only be rearranged once every 30 turns in a run, which is what
+the page's `data-stuck` says and what the stuck line reports. In aftercore they
+move as often as you like.
+
 ## The facts
 
-**These are not the wiki's.** The choir was released on 2026-12-01 and the wiki
-has a stub for it and nothing else; KoLmafia has no support for the choice
-either. What the two data files say comes from play, worked out in
-[this spreadsheet](https://docs.google.com/spreadsheets/d/1246LyTtltmoHxFrWTdNBViADrou-nqW4xrSPz62Rehc/edit).
-Read a row as somebody's observation rather than a settled fact, and correct it
-when you know better.
+Both tables are the wiki's, from its page for
+[the workshed](https://wiki.kingdomofloathing.com/Hell%27s_Bell_Choir_%28Your_Workshed%29),
+and agree with KoLmafia's own data files, which now carry the seven cenobites,
+their drops and the two effects. Nothing here is a guess.
 
 `data/hellsbells_base.txt` and `data/hellsbells_demons.txt` hold what each half
 does, a row a number. Edit them as the wiki learns more: the checker asks only
@@ -67,11 +74,9 @@ has a monster id of its own.
 They do not hold the chord names. Those are read out of the `HB.names` array
 the page itself carries, so there is one copy of each name and it is KoL's.
 
-Three entries are not yet known: the attentive demon's effect, whether
-sympathetic G really gives familiar experience, and the monster names for the
-knife-faced and collector demons, which follow the pattern of the five that
-have been met. As released the ids run 2547 to 2553, the seven after the last
-monster KoLmafia knew.
+The cenobites are monster ids 2547 to 2553 with pictures `cenobite1.gif` to
+`cenobite7.gif`. Six of the seven scale to a cap of 250; the knife-faced demon
+caps at 10,000.
 
 ## Preferences
 

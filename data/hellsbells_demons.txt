@@ -2,10 +2,10 @@
 # Bell 5 is 4, bell 6 is 2, bell 7 is 1.  0 brings nothing.
 # Columns: number, chord word, monster, monster id, what it does.
 0	plain	none	0	none
-1	extra-sharp	knife-faced demon	2547	Higher scaling cap (10k instead of 250)
-2	tremolo	vibrating demon	2548	Free (first 7 only)
-3	gaudy	collector demon	2549	Acts as refract (drops everything in zone except what it replaced)
-4	unsteady	boozehound demon	2550	Drops booze that gives a +Init/+PP chance/+BoozeDrop effect
-5	bloated	abdominous demon	2551	Drops food that gives a +Stats/+FamWt/+FoodDrop effect
-6	muffled	overdressed demon	2552	Drops equipment (outfit: hat, shirt, pants, and 1 of 7 accessories)
-7	anticipatory	attentive demon	2553	???
+1	extra-sharp	knife-faced demon	2547	Scaling cap 10,000 instead of 250
+2	tremolo	vibrating demon	2548	#/7 free fights remaining
+3	gaudy	collector demon	2549	refract
+4	unsteady	boozehound demon	2550	drops booze
+5	bloated	abdominous demon	2551	drops food
+6	muffled	overdressed demon	2552	drops outfit
+7	anticipatory	attentive demon	2553	drops black sunglasses case
