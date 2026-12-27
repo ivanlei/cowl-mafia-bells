@@ -54,12 +54,17 @@ hbell <zone>     what each of the sixteen arrangements replaces in that zone
 A zone is a name, matched as loosely as anywhere else in KoLmafia, or its
 snarfblat, so `hbell pantry` and `hbell 113` are the same zone.
 
+Both answers come out as an HTML table, the way mafia's own `banishes`,
+`accordions` and `absorptions` print theirs. The gCLI is an HTML pane in a
+proportional font, so a column reached by padding with spaces lines up in the
+session log and nowhere a reader is looking.
+
 The table puts the bonus after a fight beside the monster, because the same
 four bells pick both: a row cannot be had for its target without taking its
-buff. Its heading says how many of the zone's monsters can be replaced at all
--- below sixteen the arrangements repeat, so a target usually offers a choice
-of buff, and at sixteen a zone with more monsters than that cannot reach the
-rest.
+bonus, and the one you have set is the bold row. The words above it say how
+many of the zone's monsters can be replaced at all -- below sixteen the
+arrangements repeat, so a target usually offers a choice of bonus, and at
+sixteen a zone with more monsters than that cannot reach the rest.
 
 KoLmafia computes the replacement itself, through
 `hells_bells_demon_replacement()`, so the command does no hashing and keeps no

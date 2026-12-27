@@ -9,6 +9,13 @@ import <hbell_lines.ash>;
 
 int hbell_failures = 0;
 
+// split_string takes a regex, so a needle here is a pattern and a parenthesis
+// in it has to be escaped.  Java drops a trailing empty field, so a needle at
+// the very end of the haystack would count one short without the space.
+int occurrences(string haystack, string needle) {
+	return count((haystack + " ").split_string(needle)) - 1;
+}
+
 void check(boolean ok, string what) {
 	if (ok) {
 		print("  ok   " + what);
@@ -16,27 +23,6 @@ void check(boolean ok, string what) {
 		print("  FAIL " + what, "red");
 		hbell_failures = hbell_failures + 1;
 	}
-}
-
-boolean sameLines(string [int] a, string [int] b) {
-	if (count(a) != count(b)) return false;
-	foreach i, line in a {
-		if (!(b contains i) || b[i] != line) return false;
-	}
-	return true;
-}
-
-string joined(string [int] lines) {
-	buffer out;
-	foreach i, line in lines {
-		out.append(line);
-		out.append("\n");
-	}
-	return out.to_string();
-}
-
-int marked(string [int] lines) {
-	return count(joined(lines).split_string("<- set now")) - 1;
 }
 
 // Nothing here reads or writes a preference: hbell_lines.ash takes the
@@ -57,8 +43,6 @@ void main() {
 	check(roundTrip, "every number from 0 to 15 survives four bells and back");
 	check(hbellFour(6) == "0110", "6 draws as 0110");
 
-	check(hbellPad("ab", 5) == "ab   ", "a short string is padded");
-	check(hbellPad("abcdef", 3) == "abcdef", "a long one is left alone");
 	check(hbellTrim("  x  ") == "x", "spaces come off both ends");
 	check(hbellTrim("") == "", "an empty argument stays empty");
 	check(hbellTrim("a b") == "a b", "a space inside is kept");
@@ -81,60 +65,50 @@ void main() {
 	check(hbellZone("") == $location[none], "and so does nothing at all");
 
 	// --- the table ---
-	string [int] table = hbellTableLines(pantry, "0110000");
-	// Two lines of heading, a blank, a column heading, then the sixteen rows.
-	check(count(table) == 20, "the table is four lines of heading and sixteen rows");
-	check(marked(table) == 1, "exactly one row is marked as set");
-	check(table[4 + 6].contains_text("<- set now"), "and it is the row for 0110");
-	check(table[0].contains_text("zone " + pantry.id), "the heading names the zone");
-	check(table[1].contains_text("Bells 5-7"), "and says the last three make no difference");
+	string table = hbellTableHtml(pantry, "0110000");
+	check(occurrences(table, "<table") == 1, "one table");
+	check(occurrences(table, "</table>") == 1, "and it is closed");
+	// A heading row and the sixteen arrangements.
+	check(occurrences(table, "<tr>") == 17, "a heading row and sixteen arrangements");
+	check(occurrences(table, "</tr>") == 17, "each of them closed");
+	// <td matches a plain cell and a bold one alike, where <td> would miss the
+	// bold ones and <td> plus <td><b> would count them twice.
+	check(occurrences(table, "<td") == 48, "three cells to a row");
+	check(occurrences(table, "<th>") == 3, "three column headings");
+	// A newline inside a table becomes a <br>, which a table cannot hold.
+	check(table.index_of("\n") < 0 || table.index_of("\n") > table.index_of("<table"),
+		"no newline sits inside the table");
+	check(occurrences(table, " \\(set\\)") == 1, "exactly one arrangement is marked as set");
+	check(occurrences(table, "<b>") == 3, "and its three cells are the only bold ones");
+	check(table.contains_text("<td><b>0110 (set)</b></td>"), "the marked one is 0110");
+	check(table.contains_text("zone " + pantry.id), "the words above name the zone");
+	check(table.contains_text("Bells 5-7"), "and say the last three make no difference");
 	boolean everyRow = true;
 	for n from 0 to 15 {
-		if (!table[4 + n].contains_text(hbellFour(n))) everyRow = false;
+		if (!table.contains_text(hbellFour(n))) everyRow = false;
 	}
-	check(everyRow, "every arrangement has its own row, in order");
+	check(everyRow, "every arrangement appears");
 
 	// The last three bells are read by nothing in the table.
-	check(sameLines(table, hbellTableLines(pantry, "0110111")),
+	check(table == hbellTableHtml(pantry, "0110111"),
 		"the cenobite does not change which monster is replaced");
 	// The first four move the marker.
-	string [int] silent = hbellTableLines(pantry, "0000000");
-	check(silent[4].contains_text("<- set now"), "0000 marks the first row");
-	check(marked(silent) == 1, "and only that one");
-	string [int] loud = hbellTableLines(pantry, "1111000");
-	check(loud[4 + 15].contains_text("<- set now"), "1111 marks the last row");
+	string silent = hbellTableHtml(pantry, "0000000");
+	check(silent.contains_text("<td><b>0000 (set)</b></td>"), "0000 marks the first row");
+	check(occurrences(silent, " \\(set\\)") == 1, "and only that one");
+	string loud = hbellTableHtml(pantry, "1111000");
+	check(loud.contains_text("<td><b>1111 (set)</b></td>"), "1111 marks the last row");
 
-	// --- the columns line up, which a fixed width did not manage ---
-	string [int] facts = hbBaseFacts();
-	int width = hbellBuffWidth(facts);
-	boolean fits = true;
-	foreach n, bonus in facts {
-		if (bonus.length() >= width) fits = false;
-	}
-	check(fits, "every bonus is narrower than the column it sits in");
-	check(width > "after a fight".length(), "and so is the column heading");
-	int at = -1;
-	boolean aligned = true;
+	// --- every monster the table names is in a cell of its own ---
+	boolean celled = true;
 	for n from 0 to 15 {
 		monster m = hells_bells_demon_replacement(pantry, hbellFour(n) + "000");
-		int here = table[4 + n].index_of(m.to_string());
-		if (here < 0) aligned = false;
-		if (at < 0) at = here;
-		if (here != at) aligned = false;
+		if (!table.contains_text("<td>" + m.to_string().entity_encode() + "</td>")
+			&& !table.contains_text("<td><b>" + m.to_string().entity_encode() + "</b></td>")) {
+			celled = false;
+		}
 	}
-	check(aligned, "the monster starts in the same column on every row");
-	check(at > 0 && table[4].substring(at - 1, at) == " ",
-		"with a space before it rather than butted onto the bonus");
-
-	boolean labelled = true;
-	foreach i, line in hbellNowLines("0110010", "", pantry, 3) {
-		// The first line is the arrangement, not a labelled one.
-		if (i == 0) continue;
-		if (line.length() <= HBELL_LABEL_WIDTH
-			|| line.substring(HBELL_LABEL_WIDTH - 1, HBELL_LABEL_WIDTH) != " "
-			|| line.substring(HBELL_LABEL_WIDTH, HBELL_LABEL_WIDTH + 1) == " ") labelled = false;
-	}
-	check(labelled, "every labelled line starts its value in the same column");
+	check(celled, "every monster sits in a cell of its own");
 
 	// --- what the replacements themselves look like ---
 	boolean named = true;
@@ -155,38 +129,38 @@ void main() {
 				!= hells_bells_demon_replacement(pantry, hbellFour(n + count(seen)) + "000")) cycles = false;
 		}
 		check(cycles, "the arrangements cycle with the number of targets");
-		check(table[0].contains_text("arrangements repeat"), "and the heading says so");
+		check(table.contains_text("arrangements repeat"), "and the heading says so");
 	} else {
-		check(table[0].contains_text("cannot reach the rest"),
+		check(table.contains_text("cannot reach the rest"),
 			"a zone of sixteen or more says the rest are unreachable");
 	}
 
 	// A zone with more monsters than the sixteen positions reach.
-	string [int] big = hbellTableLines($location[The Hole in the Sky], "0000000");
+	string big = hbellTableHtml($location[The Hole in the Sky], "0000000");
 	int [string] bigSeen;
 	for n from 0 to 15 {
 		bigSeen[hells_bells_demon_replacement($location[The Hole in the Sky],
 			hbellFour(n) + "000").to_string()] = 1;
 	}
 	check(count(bigSeen) == 16, "a large zone fills all sixteen positions");
-	check(big[0].contains_text("cannot reach the rest"), "and its heading says the rest are out of reach");
+	check(big.contains_text("cannot reach the rest"), "and its heading says the rest are out of reach");
 
 	// --- the reading of what is set ---
-	string [int] now = hbellNowLines("0110010", "", pantry, 3);
-	check(joined(now).contains_text("vibrating demon"), "the cenobite is named");
-	check(joined(now).contains_text("restore 10 MP"), "and the bonus after a fight");
-	check(joined(now).contains_text("replacing"), "and the monster it replaces");
-	check(joined(now).contains_text("3 cenobites defeated"), "and the day's count");
-	check(joined(now).contains_text("about 66"), "against the wiki's figure");
+	string now = hbellNowHtml("0110010", "", pantry, 3);
+	check(now.contains_text("vibrating demon"), "the cenobite is named");
+	check(now.contains_text("restore 10 MP"), "and the bonus after a fight");
+	check(now.contains_text("replacing"), "and the monster it replaces");
+	check(now.contains_text("3 cenobites defeated"), "and the day's count");
+	check(now.contains_text("about 66"), "against the wiki's figure");
 
-	string [int] quiet = hbellNowLines("0110000", "", pantry, 0);
-	check(joined(quiet).contains_text("no monster is being replaced"),
+	string quiet = hbellNowHtml("0110000", "", pantry, 0);
+	check(quiet.contains_text("no monster is being replaced"),
 		"with no cenobite set, nothing is replaced");
-	check(!joined(quiet).contains_text("replacing"), "and no monster is named");
+	check(!quiet.contains_text("replacing"), "and no monster is named");
 
-	string [int] nowhere = hbellNowLines("0110010", "", $location[none], 0);
-	check(joined(nowhere).contains_text("not known"), "with no zone, the zone is not known");
-	check(!joined(nowhere).contains_text("replacing"), "and no monster is named");
+	string nowhere = hbellNowHtml("0110010", "", $location[none], 0);
+	check(nowhere.contains_text("not known"), "with no zone, the zone is not known");
+	check(!nowhere.contains_text("replacing"), "and no monster is named");
 
 	// The name is the relay page's, and only for the arrangement it recorded.
 	// 0110010 is 50, so that is the only arrangement that recording names.
@@ -195,10 +169,10 @@ void main() {
 	check(hbellChordName("0110011", "50", "a chord") == "",
 		"another arrangement is not");
 	check(hbellChordName("0110010", "", "") == "", "nothing recorded names nothing");
-	check(joined(hbellNowLines("0110010", "a chord", pantry, 0)).contains_text("a chord"),
-		"and the name reaches the first line");
-	check(!hbellNowLines("0110010", "", pantry, 0)[0].contains_text(" -- "),
-		"with no name the first line stops at the bells");
+	check(hbellNowHtml("0110010", "a chord", pantry, 0).contains_text("a chord"),
+		"and the name reaches the heading");
+	check(!hbellNowHtml("0110010", "", pantry, 0).contains_text("&mdash;"),
+		"with no name the heading stops at the bells");
 
 	if (hbell_failures == 0) {
 		print("hbell: all checks passed", "green");

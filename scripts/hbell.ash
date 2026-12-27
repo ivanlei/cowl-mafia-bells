@@ -22,9 +22,9 @@ void main(string ... words) {
 	}
 
 	string bells = hbellBells(get_property("hellsBellChoirBells"));
-	string [int] lines;
+	string html;
 	if (rest == "") {
-		lines = hbellNowLines(bells,
+		html = hbellNowHtml(bells,
 			hbellChordName(bells, get_property("hellsBellsRelayChord"),
 				get_property("hellsBellsRelayChordName")),
 			get_property("lastAdventure").to_location(),
@@ -35,9 +35,10 @@ void main(string ... words) {
 			print("hbell: no zone matches \"" + rest + "\" -- give a name or a snarfblat.", "red");
 			return;
 		}
-		lines = hbellTableLines(where, bells);
+		html = hbellTableHtml(where, bells);
 	}
-	foreach i, line in lines {
-		print(line);
-	}
+	// One argument, so the table does not reach the session log: that is what
+	// mafia's own table-printing commands do, and stripHtml would put the whole
+	// thing on one run-together line.
+	print_html(html);
 }

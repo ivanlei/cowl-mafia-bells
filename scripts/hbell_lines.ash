@@ -1,5 +1,5 @@
 // hbell_lines.ash -- what the hbell command prints, apart from the printing,
-// so that a test can read the lines.
+// so that a test can read it.
 //
 // The replacement is KoLmafia's: hells_bells_demon_replacement() runs the MD5
 // sort KoL runs over the zone's encounterable monsters, and ASH has no MD5 of
@@ -9,27 +9,21 @@
 //
 // The words for what a bell does come from the same two data files the relay
 // page reads, so the command and the page cannot disagree.
+//
+// EVERYTHING HERE IS HTML, for print_html.  The gCLI is an HTML pane whose
+// body is font-family: sans-serif (StyledChatBuffer.getStyle), so a column
+// reached by padding with spaces lines up in the session log and nowhere a
+// reader is looking.  A table is also what mafia's own banishes, accordions
+// and absorptions commands print, down to `border=2 cols=N`.
+//
+// No newline goes inside a table: RequestLogger.printLine turns every \n into
+// a <br>, html or not, and a <br> between rows is not a thing a table can hold.
 
 import "relay/hellsbells.ash";
 
 // The wiki's figure, and KoLmafia counts cenobites defeated rather than
 // replacements made, so the two need not be the same number.
 int HBELL_DAILY_CAP = 66;
-
-// KoLmafia trims every line it prints (RequestLogger.printLine), so a line
-// cannot be indented and a column has to be reached by padding what precedes
-// it.
-int HBELL_LABEL_WIDTH = 16;
-
-string hbellTrim(string s) {
-	return create_matcher("^\\s+|\\s+$", s).replace_all("");
-}
-
-string hbellPad(string s, int width) {
-	string out = s;
-	while (out.length() < width) out = out + " ";
-	return out;
-}
 
 // A binary string as a number.  ASH has no base-2 parse.
 int hbellValue(string bits) {
@@ -56,8 +50,8 @@ string hbellFour(int n) {
 // hellsBellChoirBells is the one to read: KoLmafia keeps it current from the
 // choice page, the /hellsbells chat command and its own hellsbells command,
 // where our hellsBellsRelayChord only follows a visit to the relay page.  The
-// preference is read in main and its value passed here, so that these lines
-// can be checked without a logged-in user to hold one.
+// preference is read in main and its value passed here, so that this can be
+// checked without a logged-in user to hold one.
 string hbellBells(string raw) {
 	if (create_matcher("^[01]{7}$", raw).find()) return raw;
 	return "0000000";
@@ -70,19 +64,8 @@ string hbellChordName(string bells, string recorded, string name) {
 	return name;
 }
 
-// The widest bonus in the data file decides the column, rather than a number
-// written here: a bonus longer than that number would be printed with the
-// monster butted straight onto it.
-int hbellBuffWidth(string [int] base) {
-	int w = "after a fight".length();
-	foreach n, bonus in base {
-		if (bonus.length() > w) w = bonus.length();
-	}
-	return w + 2;
-}
-
-string hbellSay(string label, string value) {
-	return label.hbellPad(HBELL_LABEL_WIDTH) + value;
+string hbellTrim(string s) {
+	return create_matcher("^\\s+|\\s+$", s).replace_all("");
 }
 
 location hbellZone(string arg) {
@@ -92,62 +75,81 @@ location hbellZone(string arg) {
 	return want.to_location();
 }
 
-// The arrangement that is set, and what it is doing.
-string [int] hbellNowLines(string bells, string name, location where, int defeated) {
+// A monster's or a zone's name is KoL's, so it is encoded rather than trusted
+// to carry no ampersand.
+string hbellCell(string text, boolean set) {
+	return set ? "<td><b>" + text.entity_encode() + "</b></td>"
+		: "<td>" + text.entity_encode() + "</td>";
+}
+
+// The arrangement that is set, and what it is doing, as a reading of two
+// columns.
+string hbellNowHtml(string bells, string name, location where, int defeated) {
 	string [int] base = hbBaseFacts();
 	hb_demon [int] demons = hbDemonFacts();
 	int b = hbellValue(bells.substring(0, 4));
 	int m = hbellValue(bells.substring(4, 7));
 
-	string [int] out;
-	out[count(out)] = "hbell: " + bells + (name == "" ? "" : " -- " + name);
-	out[count(out)] = hbellSay("after a fight", base[b]);
+	buffer out;
+	out.append("<table border=2 cols=2>");
+	out.append("<tr><th colspan=2>" + bells.entity_encode());
+	if (name != "") out.append(" &mdash; " + name.entity_encode());
+	out.append("</th></tr>");
+	out.append("<tr>" + hbellCell("after a fight", false) + hbellCell(base[b], false) + "</tr>");
 	if (m == 0) {
-		out[count(out)] = hbellSay("cenobite", "none set, so no monster is being replaced");
+		out.append("<tr>" + hbellCell("cenobite", false)
+			+ hbellCell("none set, so no monster is being replaced", false) + "</tr>");
 	} else {
-		out[count(out)] = hbellSay("cenobite", demons[m].monster + " -- " + demons[m].note);
+		out.append("<tr>" + hbellCell("cenobite", false)
+			+ hbellCell(demons[m].monster + " -- " + demons[m].note, false) + "</tr>");
 		if (where == $location[none]) {
-			out[count(out)] = hbellSay("last zone", "not known -- adventure somewhere, or name a zone");
+			out.append("<tr>" + hbellCell("last zone", false)
+				+ hbellCell("not known -- adventure somewhere, or name a zone", false) + "</tr>");
 		} else {
-			out[count(out)] = hbellSay("last zone", where + " (zone " + where.id + ")");
-			out[count(out)] = hbellSay("replacing",
-				hells_bells_demon_replacement(where, bells).to_string());
+			out.append("<tr>" + hbellCell("last zone", false)
+				+ hbellCell(where + " (zone " + where.id + ")", false) + "</tr>");
+			out.append("<tr>" + hbellCell("replacing", false)
+				+ hbellCell(hells_bells_demon_replacement(where, bells).to_string(), false) + "</tr>");
 		}
 	}
-	out[count(out)] = hbellSay("today",
-		defeated + " cenobites defeated of about " + HBELL_DAILY_CAP);
-	return out;
+	out.append("<tr>" + hbellCell("today", false)
+		+ hbellCell(defeated + " cenobites defeated of about " + HBELL_DAILY_CAP, false) + "</tr>");
+	out.append("</table>");
+	return out.to_string();
 }
 
-// The sixteen arrangements in a zone.  The buff sits beside the monster
+// The sixteen arrangements in a zone.  The bonus sits beside the monster
 // because the same four bells pick both: a row cannot be had for its target
-// without taking its buff.
-string [int] hbellTableLines(location where, string bells) {
+// without taking its bonus.
+string hbellTableHtml(location where, string bells) {
 	string [int] base = hbBaseFacts();
-	int width = hbellBuffWidth(base);
 	int now = hbellValue(bells.substring(0, 4));
 
-	string [int] rows;
+	buffer rows;
 	int [string] targets;
 	for n from 0 to 15 {
 		string bits = hbellFour(n);
 		// The last three bells pick the cenobite and are read by nothing here.
 		monster m = hells_bells_demon_replacement(where, bits + "000");
 		targets[m.to_string()] = targets[m.to_string()] + 1;
-		rows[n] = bits + "   " + base[n].hbellPad(width) + m
-			+ (n == now ? "   <- set now" : "");
+		boolean set = n == now;
+		rows.append("<tr>");
+		rows.append(hbellCell(bits + (set ? " (set)" : ""), set));
+		rows.append(hbellCell(base[n], set));
+		rows.append(hbellCell(m.to_string(), set));
+		rows.append("</tr>");
 	}
 
-	string [int] out;
-	out[count(out)] = "hbell: " + where + " (zone " + where.id + ") -- " + count(targets)
-		+ (count(targets) < 16
-			? " monsters can be replaced, so arrangements repeat and a target usually offers a choice of buff."
-			: " monsters can be replaced, one to an arrangement; a zone with more than sixteen cannot reach the rest.");
-	out[count(out)] = "Bells 5-7 pick the cenobite and make no difference to which monster it replaces.";
-	out[count(out)] = "";
-	out[count(out)] = "bells".hbellPad(7) + "after a fight".hbellPad(width) + "replaces";
-	foreach n, row in rows {
-		out[count(out)] = row;
-	}
-	return out;
+	buffer out;
+	out.append(where.to_string().entity_encode() + " (zone " + where.id + ") &mdash; "
+		+ count(targets));
+	out.append(count(targets) < 16
+		? " monsters can be replaced, so arrangements repeat and a target usually offers a choice of bonus."
+		: " monsters can be replaced, one to an arrangement; a zone with more than sixteen cannot reach the rest.");
+	out.append("<br>Bells 5-7 pick the cenobite and make no difference to which monster it replaces.");
+	out.append("<table border=2 cols=3>");
+	out.append("<tr><th>Bells</th><th>After a fight</th><th>Replaces</th></tr>");
+	out.append(rows);
+	out.append("</table>");
+	return out.to_string();
 }
