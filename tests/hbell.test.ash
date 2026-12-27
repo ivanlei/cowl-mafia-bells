@@ -66,7 +66,8 @@ void main() {
 
 	// --- the table ---
 	string table = hbellTableHtml(pantry, "0110000");
-	check(table.starts_with("<table"), "the answer is a table and nothing above it");
+	check(table.starts_with(pantry + " (zone " + pantry.id + ")<br><table"),
+		"the zone is named, and then the table begins");
 	check(occurrences(table, "<table") == 1, "one table");
 	check(occurrences(table, "</table>") == 1, "and it is closed");
 	// A heading row and the sixteen arrangements.

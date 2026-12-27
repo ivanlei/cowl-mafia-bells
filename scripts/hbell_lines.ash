@@ -142,6 +142,9 @@ string hbellTableHtml(location where, string bells) {
 	}
 
 	buffer out;
+	// The zone, and nothing else: which one was asked for is the one thing the
+	// table itself never says.
+	out.append(where.to_string().entity_encode() + " (zone " + where.id + ")<br>");
 	out.append("<table border=2 cols=3>");
 	out.append("<tr><th>Bells</th><th>Combat buff</th><th>Replaces</th></tr>");
 	out.append(rows);
