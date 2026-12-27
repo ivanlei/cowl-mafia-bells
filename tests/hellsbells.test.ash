@@ -37,13 +37,14 @@ void main() {
 
 	string [int] base = hbBaseFacts();
 	check(count(base) == 16, "the base file has 16 rows");
-	check(base[1] == "mus stats", "base 1 is mus stats");
-	check(base[9] == "+1 fam xp?", "base 9 keeps its question mark");
+	check(base[1] == "+1-3 muscle substats", "base 1 is the muscle substats");
+	check(base[9] == "+1 familiar experience", "base 9 is familiar experience");
 
 	hb_demon [int] demons = hbDemonFacts();
 	check(count(demons) == 8, "the demon file has 8 rows");
 	check(demons[0].monster == "none", "0 brings no cenobite");
-	check(demons[7].note == "???", "the attentive demon's details are unknown");
+	check(demons[7].note.contains_text("black sunglasses case"),
+		"the attentive demon drops a black sunglasses case");
 	check(demons[0].monsterid == 0, "row 0 names no monster");
 	boolean ids = true;
 	int [int] seen;
@@ -52,6 +53,14 @@ void main() {
 		seen[demons[n].monsterid] = n;
 	}
 	check(ids, "every cenobite has a monster id of its own");
+	boolean settled = true;
+	foreach n, bonus in base {
+		if (bonus.contains_text("?")) settled = false;
+	}
+	foreach n, d in demons {
+		if (d.note.contains_text("?")) settled = false;
+	}
+	check(settled, "no row is still a guess");
 
 	check(hbBells(8, 4) == "&#9679;&#9675;&#9675;&#9675;", "base 8 raises bell 1");
 	check(hbBells(1, 3) == "&#9675;&#9675;&#9679;", "modifier 1 raises bell 7");
@@ -61,7 +70,7 @@ void main() {
 
 	string facts = page.hbFacts();
 	check(facts.contains_text("veiny C"), "the block names the arrangement");
-	check(facts.contains_text("mus stats"), "the block gives the bonus");
+	check(facts.contains_text("+1-3 muscle substats"), "the block gives the bonus");
 	check(facts.contains_text("no cenobite"), "the block says no cenobite is set");
 	check(occurrences(facts, "<tr") == 26, "16 base rows, 8 demon rows and 2 headings");
 	check(occurrences(facts, "class=\"hbon\"") == 2, "one marked row in each table");
