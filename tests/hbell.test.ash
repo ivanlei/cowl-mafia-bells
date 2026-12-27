@@ -149,6 +149,11 @@ void main() {
 	string now = hbellNowHtml("0110010", "", pantry, 3);
 	check(now.contains_text("vibrating demon"), "the cenobite is named");
 	check(!now.contains_text(hbDemonFacts()[2].note), "and nothing but named");
+	check(now.contains_text("cenobite2.gif"), "with its own picture beside it");
+	check(now.contains_text("height=20"), "sized to the height of a line");
+	check(occurrences(now, "<img") == 1, "and it is the only picture");
+	check(now.index_of("<img") < now.index_of("vibrating demon"),
+		"the picture comes before the name");
 	check(now.contains_text("restore 10 MP"), "and the bonus after a fight");
 	check(now.contains_text("replacing"), "and the monster it replaces");
 	check(now.contains_text("3 cenobites defeated"), "and the day's count");
@@ -158,6 +163,7 @@ void main() {
 	check(quiet.contains_text("no monster is being replaced"),
 		"with no cenobite set, nothing is replaced");
 	check(!quiet.contains_text("replacing"), "and no monster is named");
+	check(!quiet.contains_text("<img"), "and there is no picture");
 
 	string nowhere = hbellNowHtml("0110010", "", $location[none], 0);
 	check(nowhere.contains_text("not known"), "with no zone, the zone is not known");
