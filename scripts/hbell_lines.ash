@@ -129,12 +129,10 @@ string hbellTableHtml(location where, string bells) {
 	int now = hbellValue(bells.substring(0, 4));
 
 	buffer rows;
-	int [string] targets;
 	for n from 0 to 15 {
 		string bits = hbellFour(n);
 		// The last three bells pick the cenobite and are read by nothing here.
 		monster m = hells_bells_demon_replacement(where, bits + "000");
-		targets[m.to_string()] = targets[m.to_string()] + 1;
 		boolean set = n == now;
 		rows.append("<tr>");
 		rows.append(hbellCell(bits + (set ? " (set)" : ""), set));
@@ -144,12 +142,6 @@ string hbellTableHtml(location where, string bells) {
 	}
 
 	buffer out;
-	out.append(where.to_string().entity_encode() + " (zone " + where.id + ") &mdash; "
-		+ count(targets));
-	out.append(count(targets) < 16
-		? " monsters can be replaced, so arrangements repeat and a target usually offers a choice of bonus."
-		: " monsters can be replaced, one to an arrangement; a zone with more than sixteen cannot reach the rest.");
-	out.append("<br>Bells 5-7 pick the cenobite and make no difference to which monster it replaces.");
 	out.append("<table border=2 cols=3>");
 	out.append("<tr><th>Bells</th><th>Combat buff</th><th>Replaces</th></tr>");
 	out.append(rows);
