@@ -107,10 +107,22 @@ string hbStyle() {
 		// The tab strip. Spans rather than buttons: the block is injected into
 		// KoL's own form, where a button defaults to submit and would answer
 		// the choice.
-		+ '#hbfacts .hbtabs { border-bottom: 1px solid currentColor; margin-bottom: 10px; }'
-		+ '#hbfacts .hbtab { cursor: pointer; display: inline-block; opacity: 0.6; padding: 4px 10px; }'
-		+ '#hbfacts .hbtab:hover { background: rgba(128,128,128,0.15); }'
-		+ '#hbfacts .hbtab.hbon { font-weight: bold; opacity: 1; }'
+		+ '#hbfacts .hbtabs { border-bottom: 1px solid currentColor; margin-bottom: 10px; padding-left: 4px; }'
+		// Pulled down a pixel so each tab's own bottom edge lies on the
+		// strip's line, which is what lets the open one erase it below.
+		+ '#hbfacts .hbtab { background: rgba(128,128,128,0.18); border: 1px solid currentColor;'
+		+ ' border-radius: 4px 4px 0 0; cursor: pointer; display: inline-block;'
+		+ ' margin: 0 2px -1px 0; padding: 3px 12px; }'
+		+ '#hbfacts .hbtab:hover { background: rgba(128,128,128,0.32); }'
+		// The open tab paints its own bottom edge out in the page's colour, so
+		// it reads as part of the panel below rather than a box above it.
+		// CanvasText over Canvas for the same reason the list below uses them.
+		+ '#hbfacts .hbtab.hbon { background: #fff; background: Canvas; color: CanvasText;'
+		+ ' border-bottom-color: #fff; border-bottom-color: Canvas; font-weight: bold; }'
+		// Dimmed while a zone is being read.  Deliberately not emptied: the
+		// table is 400 pixels tall, and taking it away shrinks the page under
+		// the reader, which the browser answers by moving them up it.
+		+ '#hbfacts .hbwait { opacity: 0.45; }'
 		+ '#hbfacts .hbpanel[hidden] { display: none; }'
 		+ '#hbfacts .hbpick { margin: 0 0 10px 0; }'
 		// The combo box, styled here rather than in a file of its own so the
@@ -300,18 +312,26 @@ string hbScript() {
 	out.append("if (!pick || !into) return;");
 	out.append("asked = true;");
 	out.append("var want = pick.value;");
-	out.append("into.innerHTML = \"Reading the bells&hellip;\";");
+	// Dimmed rather than replaced, so the page keeps its height.  Only the
+	// first read has nothing to dim, and growing a page moves nobody.
+	out.append("into.className = \"hbwait\";");
+	out.append("if (!into.innerHTML) into.innerHTML = \"Reading the bells&hellip;\";");
 	out.append("fetch(\"/hellsbells_zone.ash?zone=\" + encodeURIComponent(want))");
 	out.append(".then(function (r) { return r.text(); })");
 	out.append(".then(function (html) {");
 	// A zone answered while another was already asked for: the later answer is
 	// the one wanted, so an earlier one that lands late is dropped.
 	out.append("if (pick.value !== want) return;");
+	out.append("into.className = \"\";");
 	out.append("into.innerHTML = html;");
 	out.append("arm(into.querySelectorAll(\"tr[data-base]\"), \"data-base\", 0, 4);");
 	out.append("refresh();");
 	out.append("})");
-	out.append(".catch(function () { asked = false; into.innerHTML = \"The zone could not be read.\"; });");
+	// The old table names a zone the box no longer shows, so it goes even
+	// though replacing it costs the jump above.  A wrong answer that looks
+	// right is worse than a page that moves.
+	out.append(".catch(function () { asked = false; into.className = \"\";");
+	out.append("into.innerHTML = \"The zone could not be read.\"; });");
 	out.append("}");
 	out.append("if (pick) pick.onchange = load;");
 	out.append("if (window.hbCombo && pick) window.hbCombo(pick);");
