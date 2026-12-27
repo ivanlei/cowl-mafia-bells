@@ -2,7 +2,8 @@
 
 A relay override for the [Hell's Bell Choir](https://wiki.kingdomofloathing.com/Hell%27s_Bell_Choir)'s
 workshed choice, which adds a table of what each arrangement of the bells does
-and marks the one you have set.
+and marks the one you have set, and an `hbell` gCLI command for which monster
+each arrangement replaces.
 
 ## Installation
 
@@ -40,6 +41,32 @@ when the page says they are stuck.
 The script submits nothing. An arrangement is not locked in until you press
 the button.
 
+## The `hbell` command
+
+The relay page covers the altar. The command covers the other half of what
+bells 1-4 do: which monster in a zone the cenobite replaces.
+
+```
+hbell            the arrangement set, and what it replaces where you last adventured
+hbell <zone>     what each of the sixteen arrangements replaces in that zone
+```
+
+A zone is a name, matched as loosely as anywhere else in KoLmafia, or its
+snarfblat, so `hbell pantry` and `hbell 113` are the same zone.
+
+The table puts the bonus after a fight beside the monster, because the same
+four bells pick both: a row cannot be had for its target without taking its
+buff. Its heading says how many of the zone's monsters can be replaced at all
+-- below sixteen the arrangements repeat, so a target usually offers a choice
+of buff, and at sixteen a zone with more monsters than that cannot reach the
+rest.
+
+KoLmafia computes the replacement itself, through
+`hells_bells_demon_replacement()`, so the command does no hashing and keeps no
+list of monsters. It reads the arrangement from mafia's own
+`hellsBellChoirBells`, which the choice page, the `/hellsbells` chat command
+and mafia's `hellsbells` command all keep current.
+
 ## How the bells read
 
 The seven bells are a number: bell 1 is 64, bell 2 is 32, down to bell 7 is 1,
@@ -50,10 +77,10 @@ Bells 1-4 are that number divided by 8 and pick the bonus after a fight. Bells
 5-7 are the remainder and pick the cenobite, whose monster id is `2546` plus
 the remainder and whose picture is `cenobite<remainder>.gif`.
 
-Bells 1-4 do a second thing this script does not show: they also pick *which*
-monster in a zone the cenobite replaces, by position in the zone's monsters
-sorted on the MD5 of `hellsbells:<zone id>:<monster id>`. The choir replaces up
-to 66 monsters a day.
+Bells 1-4 do a second thing: they also pick *which* monster in a zone the
+cenobite replaces, by position in the zone's monsters sorted on the MD5 of
+`hellsbells:<zone id>:<monster id>`, which is what `hbell` reports. The choir
+replaces up to 66 monsters a day.
 
 The bells can only be rearranged once every 30 turns in a run, which is what
 the page's `data-stuck` says and what the stuck line reports. In aftercore they
@@ -88,11 +115,18 @@ Neither starts with `_`, because the arrangement survives rollover.
 ## Tests
 
 `tests/hellsbells.test.ash` checks the block against `testdata/bell_choir.html`,
-a copy of the real page. `tools/dev-install.sh` copies the scripts, the data
-files and that fixture into KoLmafia, after which the test runs from the gCLI:
+a copy of the real page. `tests/hbell.test.ash` checks the command's lines
+against KoLmafia's own replacement function; it pins the invariants rather than
+the monsters, since a zone's monster list changes when KoL adds one.
+`tools/dev-install.sh` copies the scripts, the data files and that fixture into
+KoLmafia, after which both tests run from the gCLI:
 
 ```
 hellsbells.test.ash
+```
+
+```
+hbell.test.ash
 ```
 
 Set `KOLMAFIA_ROOT` if your mafia folder is not the macOS default.
@@ -101,8 +135,8 @@ Set `KOLMAFIA_ROOT` if your mafia folder is not the macOS default.
 words, the script the page carries, the dependency, and both data files.
 
 There is no `manifest.json`, and there should not be. KoLmafia installs
-`relay/` and `data/` and ignores `tests/`, `testdata/`, `tools/` and
-`.github/`, which is what we want.
+`relay/`, `scripts/` and `data/` and ignores `tests/`, `testdata/`, `tools/`
+and `.github/`, which is what we want.
 
 ## License
 
