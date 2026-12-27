@@ -87,8 +87,13 @@ string hbellCell(string text, boolean set) {
 // is looked at.  The relay page writes the same file as /images/adventureimages
 // because the browser's root is a different one.  100x100 as KoL draws it, so
 // a height is given to keep the row the height of its text.
+//
+// It is closed, which no img needs, because ChatBuffer.balanceTags stacks every
+// opening tag and exempts only br: left open, the img is closed after the text
+// beside it and the </td> that follows is swallowed, which costs the rest of
+// the table its shape.
 string hbellPicture(int n) {
-	return "<img src=\"/adventureimages/cenobite" + n + ".gif\" width=20 height=20 alt=\"\"> ";
+	return "<img src=\"/adventureimages/cenobite" + n + ".gif\" width=20 height=20 alt=\"\"></img> ";
 }
 
 // The arrangement that is set, and what it is doing, as a reading of two
@@ -102,9 +107,12 @@ string hbellNowHtml(string bells, string name, location where, int defeated) {
 	buffer out;
 	out.append("<table border=2 cols=2>");
 	out.append("<tr><th colspan=2>" + bells.entity_encode());
-	if (name != "") out.append(" &mdash; " + name.entity_encode());
+	// The name is written by the relay page and already carries entities --
+	// A flat is A&#9837; -- so it is brought back to characters before being
+	// encoded, or the ampersand gets encoded and the reader sees the entity.
+	if (name != "") out.append(" &mdash; " + name.entity_decode().entity_encode());
 	out.append("</th></tr>");
-	out.append("<tr>" + hbellCell("after a fight", false) + hbellCell(base[b], false) + "</tr>");
+	out.append("<tr>" + hbellCell("combat buff", false) + hbellCell(base[b], false) + "</tr>");
 	if (m == 0) {
 		out.append("<tr>" + hbellCell("cenobite", false)
 			+ hbellCell("none set, so no monster is being replaced", false) + "</tr>");
@@ -122,7 +130,7 @@ string hbellNowHtml(string bells, string name, location where, int defeated) {
 		}
 	}
 	out.append("<tr>" + hbellCell("today", false)
-		+ hbellCell(defeated + " cenobites defeated of about " + HBELL_DAILY_CAP, false) + "</tr>");
+		+ hbellCell(defeated + "/" + HBELL_DAILY_CAP + " fights", false) + "</tr>");
 	out.append("</table>");
 	return out.to_string();
 }
@@ -157,7 +165,7 @@ string hbellTableHtml(location where, string bells) {
 		: " monsters can be replaced, one to an arrangement; a zone with more than sixteen cannot reach the rest.");
 	out.append("<br>Bells 5-7 pick the cenobite and make no difference to which monster it replaces.");
 	out.append("<table border=2 cols=3>");
-	out.append("<tr><th>Bells</th><th>After a fight</th><th>Replaces</th></tr>");
+	out.append("<tr><th>Bells</th><th>Combat buff</th><th>Replaces</th></tr>");
 	out.append(rows);
 	out.append("</table>");
 	return out.to_string();

@@ -150,14 +150,21 @@ void main() {
 	check(now.contains_text("vibrating demon"), "the cenobite is named");
 	check(!now.contains_text(hbDemonFacts()[2].note), "and nothing but named");
 	check(now.contains_text("cenobite2.gif"), "with its own picture beside it");
+	// balanceTags closes every tag it is not told to leave alone, and the only
+	// one it leaves alone is br.
+	check(occurrences(now, "</img>") == 1, "the picture is closed, for the tag balancer");
 	check(now.contains_text("height=20"), "sized to the height of a line");
 	check(occurrences(now, "<img") == 1, "and it is the only picture");
 	check(now.index_of("<img") < now.index_of("vibrating demon"),
 		"the picture comes before the name");
-	check(now.contains_text("restore 10 MP"), "and the bonus after a fight");
+	check(now.contains_text("restore 10 MP"), "and the combat buff");
+	check(now.contains_text("3/66 fights"), "and the day's count as a fraction");
+	// The chord name reaches us as HTML already, so it must not be encoded twice.
+	check(hbellNowHtml("0110010", "A&#9837;", pantry, 3).contains_text("A&#9837;"),
+		"a flat in the chord name stays a flat");
+	check(!hbellNowHtml("0110010", "A&#9837;", pantry, 3).contains_text("&amp;#9837;"),
+		"rather than being escaped into its own source");
 	check(now.contains_text("replacing"), "and the monster it replaces");
-	check(now.contains_text("3 cenobites defeated"), "and the day's count");
-	check(now.contains_text("about 66"), "against the wiki's figure");
 
 	string quiet = hbellNowHtml("0110000", "", pantry, 0);
 	check(quiet.contains_text("no monster is being replaced"),
