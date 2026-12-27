@@ -43,6 +43,18 @@ void main() {
 	check(roundTrip, "every number from 0 to 15 survives four bells and back");
 	check(hbellFour(6) == "0110", "6 draws as 0110");
 
+	print("the zone number");
+	check($location[The Haunted Pantry].hbZoneNumber() == " (zone 113)", "a zone with a snarfblat prints it");
+	// 58 zones have none and 30 share one, so a number is printed only where
+	// it is this zone's own way of naming it to the command.
+	location noNumber = $location[none];
+	foreach l in $locations[] {
+		if (l.id <= 0) { noNumber = l; break; }
+	}
+	check(noNumber != $location[none], "some zone has no snarfblat");
+	check(noNumber.hbZoneNumber() == "", "and prints no number at all");
+	check(!noNumber.hbellTableHtml("0000000").contains_text("(zone"), "nor does its table");
+
 	check(hbellTrim("  x  ") == "x", "spaces come off both ends");
 	check(hbellTrim("") == "", "an empty argument stays empty");
 	check(hbellTrim("a b") == "a b", "a space inside is kept");

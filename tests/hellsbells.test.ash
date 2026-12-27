@@ -2,6 +2,7 @@
 // tools/dev-install.sh puts that page in KoLmafia's data folder.
 
 import "relay/hellsbells.ash";
+import "relay/hellsbells_zone.ash";
 
 int hb_failures = 0;
 
@@ -134,6 +135,58 @@ void main() {
 	check(done.index_of("Lock in") < done.index_of("hbfacts"), "the block comes below the buttons");
 	check(done.index_of("Silence the Bells") < done.index_of("hbfacts"), "and below Silence the Bells");
 	check("".hbDecorate() == "", "a page without bells is left alone");
+
+	print("the tabs");
+	string tabs = hbTabs();
+	check(tabs.contains_text('data-panel="hbbells"'), "names the bells panel");
+	check(tabs.contains_text('data-panel="hbzone"'), "names the zone panel");
+	check(tabs.contains_text(HB_TAB_BELLS) && tabs.contains_text(HB_TAB_ZONE), "carries both tab names");
+	check(occurrences(tabs, "hbon") == 1, "opens on one of them");
+	// A span, not a button: inside KoL's form a button submits, which on a
+	// choice page answers the choice.
+	check(!tabs.contains_text("<button"), "no button in KoL's form");
+
+	print("the zone picker");
+	string pick = hbZonePicker();
+	int zones = 0;
+	foreach l in $locations[] zones = zones + 1;
+	check(occurrences(pick, "<option") == zones, "an option for every zone KoLmafia knows");
+	check(zones > 500, "and that is several hundred of them");
+	check(pick.contains_text(">The Haunted Pantry</option>"), "the Haunted Pantry among them");
+	// The property that matters, over every zone rather than over the two that
+	// are awkward: the browser hands the endpoint whatever the attribute
+	// decodes to, and the endpoint matches it against the zone's own name, so
+	// a value that does not decode back to that name is a zone you cannot
+	// reach.  The Fun House's quote and LavaCo's trademark are the two that
+	// break a naive encoding.
+	int unreachable = 0;
+	string offender = "";
+	foreach l in $locations[] {
+		string raw = l.to_string();
+		if (raw.hbZoneValue().entity_decode() != raw) {
+			unreachable = unreachable + 1;
+			if (offender == "") offender = raw;
+		}
+	}
+	check(unreachable == 0, "every zone's value decodes back to its own name" + (offender == "" ? "" : ", but " + offender + " does not"));
+	// A quote inside a double-quoted attribute closes it, leaving the picker
+	// holding half a name.
+	check(!"The \"Fun\" House".hbZoneValue().contains_text("\""), "no bare quote survives into the attribute");
+	check(occurrences(pick, "selected") <= 1, "at most one zone is selected");
+
+	print("the zone table");
+	location pantry = $location[The Haunted Pantry];
+	string zone = pantry.hbZoneTable();
+	check(occurrences(zone, "<tr") == 18, "sixteen rows under two headers");
+	check(occurrences(zone, "data-base=") == 16, "every row is a bells 1-4 arrangement");
+	check(zone.contains_text("(zone " + pantry.id + ")"), "the header names the zone");
+	check(zone.contains_text("click a row to ring it"), "and says the rows are clickable");
+	check(occurrences(zone, 'class="hbon"') == 1, "the arrangement in force is marked");
+	// The same function the command calls, so the two surfaces cannot disagree.
+	monster first = hells_bells_demon_replacement(pantry, "0000000");
+	check(zone.contains_text(first.to_string().entity_encode()), "and the first row is what the command says");
+	check("no such zone anywhere".hbZoneNamed() == $location[none], "an unknown name is no zone");
+	check("The Haunted Pantry".hbZoneNamed() == pantry, "an exact name is its zone");
 
 	set_property("hellsBellsRelayChord", wasChord);
 	set_property("hellsBellsRelayChordName", wasName);
