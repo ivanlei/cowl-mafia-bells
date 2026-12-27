@@ -82,20 +82,6 @@ string hbellCell(string text, boolean set) {
 		: "<td>" + text.entity_encode() + "</td>";
 }
 
-// The cenobite's own picture, as mafia's EdServantCommand prints one: a path
-// from the root of its image cache, which the relay page fills when the choice
-// is looked at.  The relay page writes the same file as /images/adventureimages
-// because the browser's root is a different one.  100x100 as KoL draws it, so
-// a height is given to keep the row the height of its text.
-//
-// It is closed, which no img needs, because ChatBuffer.balanceTags stacks every
-// opening tag and exempts only br: left open, the img is closed after the text
-// beside it and the </td> that follows is swallowed, which costs the rest of
-// the table its shape.
-string hbellPicture(int n) {
-	return "<img src=\"/adventureimages/cenobite" + n + ".gif\" width=20 height=20 alt=\"\"></img> ";
-}
-
 // The arrangement that is set, and what it is doing, as a reading of two
 // columns.
 string hbellNowHtml(string bells, string name, location where, int defeated) {
@@ -118,7 +104,7 @@ string hbellNowHtml(string bells, string name, location where, int defeated) {
 			+ hbellCell("none set, so no monster is being replaced", false) + "</tr>");
 	} else {
 		out.append("<tr>" + hbellCell("cenobite", false)
-			+ "<td>" + hbellPicture(m) + demons[m].monster.entity_encode() + "</td></tr>");
+			+ hbellCell(demons[m].monster, false) + "</tr>");
 		if (where == $location[none]) {
 			out.append("<tr>" + hbellCell("last zone", false)
 				+ hbellCell("not known -- adventure somewhere, or name a zone", false) + "</tr>");
