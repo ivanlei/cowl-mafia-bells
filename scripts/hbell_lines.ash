@@ -101,7 +101,7 @@ string hbellNowHtml(string bells, string name, location where, int defeated) {
 			+ hbellCell("none set, so no monster is being replaced", false) + "</tr>");
 	} else {
 		out.append("<tr>" + hbellCell("cenobite", false)
-			+ hbellCell(demons[m].monster + " -- " + demons[m].note, false) + "</tr>");
+			+ hbellCell(demons[m].monster, false) + "</tr>");
 		if (where == $location[none]) {
 			out.append("<tr>" + hbellCell("last zone", false)
 				+ hbellCell("not known -- adventure somewhere, or name a zone", false) + "</tr>");

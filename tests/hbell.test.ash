@@ -148,6 +148,7 @@ void main() {
 	// --- the reading of what is set ---
 	string now = hbellNowHtml("0110010", "", pantry, 3);
 	check(now.contains_text("vibrating demon"), "the cenobite is named");
+	check(!now.contains_text(hbDemonFacts()[2].note), "and nothing but named");
 	check(now.contains_text("restore 10 MP"), "and the bonus after a fight");
 	check(now.contains_text("replacing"), "and the monster it replaces");
 	check(now.contains_text("3 cenobites defeated"), "and the day's count");
