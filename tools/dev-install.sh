@@ -1,6 +1,7 @@
 #!/bin/sh
-# Copy the relay scripts and data files into the running KoLmafia, and say what
-# changed.  The test fixture goes in as a data file so the ASH test can read it.
+# Copy the relay overrides, the hbell command and the data files into the
+# running KoLmafia, and say what changed.  The test fixture goes in as a data
+# file so the ASH tests can read it.
 set -e
 root="${KOLMAFIA_ROOT:-$HOME/Library/Application Support/KoLmafia}"
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,5 +22,6 @@ install_one() {
 echo "installing into $root"
 for f in "$here"/relay/*.ash; do install_one "$f" "$root/relay/$(basename "$f")"; done
 for f in "$here"/data/*.txt; do install_one "$f" "$root/data/$(basename "$f")"; done
+for f in "$here"/scripts/*.ash; do install_one "$f" "$root/scripts/$(basename "$f")"; done
 for f in "$here"/tests/*.ash; do install_one "$f" "$root/scripts/$(basename "$f")"; done
 install_one "$here/testdata/bell_choir.html" "$root/data/hellsbells_fixture.html"
