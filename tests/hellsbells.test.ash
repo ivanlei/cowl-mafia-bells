@@ -51,6 +51,13 @@ void main() {
 	check(hbNote(demons[2]).contains_text("/7 free fights remaining")
 		&& !hbNote(demons[2]).contains_text("#"), "which hbNote fills in");
 	check(hbNote(demons[4]) == "drops booze", "a note with no count is left alone");
+
+	// Nothing is set until Lock in submits the choice, so the line carries both
+	// words and the script picks between them.
+	string line = hbNowLine(46, "A flat unnatural", base, demons);
+	check(line.contains_text('data-set="Set"'), "the line knows the word for what is set");
+	check(line.contains_text('data-draft="Not set yet"'), "and the word for what is not");
+	check(line.contains_text('>Set</span>:'), "and opens on Set, the page having just arrived");
 	check(demons[0].monsterid == 0, "row 0 names no monster");
 	boolean ids = true;
 	int [int] seen;
