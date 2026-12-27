@@ -107,13 +107,23 @@ string hbStyle() {
 		+ '</style>';
 }
 
-// The line naming the arrangement that is set.  Its three spans are what the
-// script rewrites when a bell is clicked.
+string HB_IS_SET = "Set";
+string HB_NOT_SET = "Not set yet";
+
+// The line naming the arrangement.  Its four spans are what the script
+// rewrites when a bell is clicked.
+//
+// The first of them is the word the line opens with, because a bell moves on
+// the page alone: nothing is set until the Lock in button submits the choice
+// with bells=<value>, which is how KoLmafia's own hellsbells command sets them
+// too.  So the line says Set only while it describes the arrangement the page
+// arrived at, and says it is not set yet for every other one.
 string hbNowLine(int value, string name, string [int] base, hb_demon [int] demons) {
 	int b = value / 8;
 	int m = value % 8;
 	buffer out;
-	out.append('<p class="hbnow hbrule">Set: <b id="hbnowname">');
+	out.append('<p class="hbnow hbrule"><span id="hbnowlabel" data-set="' + HB_IS_SET
+		+ '" data-draft="' + HB_NOT_SET + '">' + HB_IS_SET + '</span>: <b id="hbnowname">');
 	out.append(name == "" ? "arrangement " + value : name);
 	out.append('</b> &mdash; <span id="hbnowbonus" data-none="' + HB_NO_BONUS + '">');
 	out.append(b == 0 ? HB_NO_BONUS : base[b]);
@@ -176,6 +186,8 @@ string hbScript() {
 	out.append("var field = document.getElementById(\"hbvalue\");");
 	out.append("var save = document.getElementById(\"hbsave\");");
 	out.append("if (!box || !field || !save) return;");
+	// What the page arrived at is what is set: read before any bell moves.
+	out.append("var arrived = parseInt(field.value, 10) || 0;");
 	out.append("var base = box.querySelectorAll(\"tr[data-base]\");");
 	out.append("var demon = box.querySelectorAll(\"tr[data-demon]\");");
 	out.append("function mark(rows, key, want) {");
@@ -204,6 +216,7 @@ string hbScript() {
 	out.append("mark(demon, \"data-demon\", m);");
 	out.append("var named = window.HB && HB.names && HB.names[v];");
 	out.append("put(\"hbnowname\", named || save.innerHTML.replace(/^Lock in /, \"\"));");
+	out.append("put(\"hbnowlabel\", said(\"hbnowlabel\", v === arrived ? \"data-set\" : \"data-draft\"));");
 	out.append("var bonus = cell(base, \"data-base\", b, 2);");
 	out.append("put(\"hbnowbonus\", b === 0 ? said(\"hbnowbonus\", \"data-none\") : (bonus ? bonus.innerHTML : \"\"));");
 	out.append("var who = cell(demon, \"data-demon\", m, 3);");
